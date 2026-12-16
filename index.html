@@ -1,0 +1,2490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PESITM Shivamogga — Autonomous Hostel Cleaning-Robot &amp; Smart Room Inspector AI</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <style>
+    :root {
+      --bg: #080d18;
+      --panel: rgba(12, 19, 34, 0.90);
+      --panel-solid: #0e1628;
+      --border: rgba(56, 189, 248, 0.22);
+      --border-soft: rgba(148, 163, 184, 0.16);
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --cyan: #38bdf8;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --blue: #3b82f6;
+      --mono: "JetBrains Mono", "Fira Code", Consolas, monospace;
+      --sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: var(--sans); font-size: 12px;
+      user-select: none;
+    }
+
+    /* Layout Grid */
+    #app {
+      display: grid;
+      grid-template-rows: 52px 1fr;
+      grid-template-columns: 326px 1fr 346px;
+      width: 100vw; height: 100vh;
+      position: relative;
+    }
+
+    /* Top Header */
+    header {
+      grid-column: 1 / -1;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; padding: 0 14px;
+      background: linear-gradient(90deg, #0b1324 0%, #101b33 50%, #0b1324 100%);
+      border-bottom: 1px solid var(--border);
+      z-index: 30;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 10px; min-width: 245px;
+    }
+    .brand-badge {
+      width: 32px; height: 32px; border-radius: 8px;
+      background: linear-gradient(135deg, #0ea5e9, #10b981);
+      display: grid; place-items: center; font-weight: 800; font-size: 13px; color: #04101f;
+      box-shadow: 0 0 14px rgba(14, 165, 233, 0.35);
+    }
+    .brand-title { font-weight: 700; font-size: 13px; letter-spacing: 0.2px; color: #f8fafc; }
+    .brand-sub { font-size: 10.5px; color: var(--cyan); }
+
+    .header-controls {
+      display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; overflow-x: auto;
+    }
+    .ctrl-group {
+      display: flex; align-items: center; gap: 3px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border-soft);
+      border-radius: 8px; padding: 3px;
+    }
+    .ctrl-label {
+      font-size: 10px; color: var(--muted); padding: 0 6px; font-weight: 600; text-transform: uppercase;
+    }
+    button.pill {
+      border: none; background: transparent; color: var(--muted);
+      padding: 5px 8px; border-radius: 6px; cursor: pointer;
+      font-size: 11px; font-weight: 600; transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    button.pill:hover { color: #fff; background: rgba(56, 189, 248, 0.14); }
+    button.pill.active {
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.28), rgba(16, 185, 129, 0.22));
+      color: #f8fafc; border: 1px solid rgba(56, 189, 248, 0.45);
+    }
+    button.pill.warn-active {
+      background: rgba(245, 158, 11, 0.24); color: #fcd34d;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+    }
+
+    /* Sidebars */
+    aside {
+      background: var(--panel);
+      backdrop-filter: blur(12px);
+      overflow-y: auto; padding: 10px;
+      display: flex; flex-direction: column; gap: 10px;
+      z-index: 20;
+    }
+    #left-panel { border-right: 1px solid var(--border); }
+    #right-panel { border-left: 1px solid var(--border); }
+
+    aside::-webkit-scrollbar { width: 5px; }
+    aside::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 4px; }
+
+    .card {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid var(--border-soft);
+      border-radius: 10px; padding: 10px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .card-header {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    }
+    .card-title {
+      font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px;
+      color: #cbd5e1; display: flex; align-items: center; gap: 6px;
+    }
+    .badge {
+      font-family: var(--mono); font-size: 10px; font-weight: 700;
+      padding: 2px 6px; border-radius: 999px;
+      background: rgba(56, 189, 248, 0.16); color: var(--cyan);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+    .badge.green { background: rgba(16, 185, 129, 0.16); color: #34d399; border-color: rgba(16, 185, 129, 0.35); }
+    .badge.amber { background: rgba(245, 158, 11, 0.18); color: #fbbf24; border-color: rgba(245, 158, 11, 0.4); }
+    .badge.red { background: rgba(239, 68, 68, 0.18); color: #f87171; border-color: rgba(239, 68, 68, 0.45); }
+
+    /* Telemetry Grids */
+    .kv-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px;
+    }
+    .kv-box {
+      background: rgba(8, 13, 24, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.1);
+      border-radius: 7px; padding: 6px 8px;
+    }
+    .kv-label { font-size: 9.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.3px; }
+    .kv-val { font-family: var(--mono); font-size: 12.5px; font-weight: 700; color: #f8fafc; margin-top: 2px; }
+
+    /* Battery Progress */
+    .batt-bar-wrap {
+      height: 12px; width: 100%; border-radius: 999px;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      overflow: hidden; position: relative;
+    }
+    .batt-bar-fill {
+      height: 100%; width: 100%;
+      background: linear-gradient(90deg, #059669, #10b981, #34d399);
+      transition: width 0.25s ease, background 0.25s ease;
+    }
+    .batt-bar-fill.low {
+      background: linear-gradient(90deg, #b91c1c, #ef4444, #f87171);
+      animation: pulseRed 1.1s infinite;
+    }
+    .batt-reserve-mark {
+      position: absolute; left: 20%; top: 0; bottom: 0; width: 2px;
+      background: rgba(255, 255, 255, 0.55);
+    }
+    @keyframes pulseRed {
+      0%, 100% { filter: brightness(1); }
+      50% { filter: brightness(1.35); }
+    }
+
+    .btn-row { display: flex; gap: 6px; flex-wrap: wrap; }
+    .btn {
+      flex: 1; border: 1px solid var(--border);
+      background: rgba(14, 165, 233, 0.14); color: #e0f2fe;
+      padding: 6px 8px; border-radius: 7px; font-size: 11px; font-weight: 600;
+      cursor: pointer; transition: all 0.15s ease; text-align: center;
+    }
+    .btn:hover { background: rgba(14, 165, 233, 0.26); border-color: var(--cyan); }
+    .btn.danger { background: rgba(239, 68, 68, 0.16); border-color: rgba(239, 68, 68, 0.4); color: #fecaca; }
+    .btn.danger:hover { background: rgba(239, 68, 68, 0.28); }
+    .btn.emerald { background: rgba(16, 185, 129, 0.16); border-color: rgba(16, 185, 129, 0.4); color: #a7f3d0; }
+    .btn.emerald:hover { background: rgba(16, 185, 129, 0.28); }
+    .btn.amber { background: rgba(245, 158, 11, 0.18); border-color: rgba(245, 158, 11, 0.45); color: #fde68a; }
+    .btn.amber:hover { background: rgba(245, 158, 11, 0.30); }
+
+    /* Timetable UI */
+    .day-pills {
+      display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px;
+    }
+    .day-btn {
+      padding: 5px 2px; border-radius: 5px; border: 1px solid rgba(148, 163, 184, 0.18);
+      background: rgba(8, 13, 24, 0.7); color: var(--muted);
+      font-size: 10px; font-weight: 700; cursor: pointer; text-align: center;
+    }
+    .day-btn.active {
+      background: rgba(56, 189, 248, 0.25); color: #f8fafc; border-color: var(--cyan);
+    }
+    .day-btn.sun.active {
+      background: rgba(245, 158, 11, 0.24); color: #fde68a; border-color: var(--amber);
+    }
+    .slot-list {
+      display: flex; flex-direction: column; gap: 3px; max-height: 185px; overflow-y: auto;
+    }
+    .slot-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      padding: 5px 7px; border-radius: 6px; font-size: 10.5px; cursor: pointer;
+      background: rgba(8, 13, 24, 0.55); border: 1px solid transparent;
+      transition: all 0.12s ease;
+    }
+    .slot-item:hover { background: rgba(30, 41, 59, 0.7); }
+    .slot-item.active {
+      border-color: var(--cyan); background: rgba(14, 165, 233, 0.16);
+    }
+    .slot-time { font-family: var(--mono); font-size: 10px; color: #cbd5e1; }
+    .slot-tag { font-size: 9.5px; font-weight: 700; padding: 1px 5px; border-radius: 4px; }
+    .slot-tag.vacant { background: rgba(16, 185, 129, 0.2); color: #34d399; }
+    .slot-tag.occupied { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
+
+    /* Center 3D Viewport */
+    #viewport-wrap {
+      position: relative; width: 100%; height: 100%; overflow: hidden;
+      background: radial-gradient(circle at 50% 38%, #142038 0%, #070b14 100%);
+    }
+    #three-canvas { width: 100%; height: 100%; display: block; outline: none; }
+
+    /* Top Toast Waste Banner */
+    #waste-toast {
+      position: absolute; top: 14px; left: 50%; transform: translateX(-50%) translateY(-120px);
+      z-index: 40; min-width: 440px; max-width: 90%;
+      background: linear-gradient(90deg, rgba(120, 53, 15, 0.96), rgba(146, 64, 14, 0.96));
+      border: 1px solid rgba(251, 191, 36, 0.75);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), 0 0 24px rgba(245, 158, 11, 0.3);
+      border-radius: 10px; padding: 9px 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      color: #fef3c7; font-size: 12px; font-weight: 600;
+      transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease;
+      opacity: 0; pointer-events: none;
+    }
+    #waste-toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1; pointer-events: auto;
+    }
+    .toast-btn {
+      background: #f59e0b; color: #111827; border: none; border-radius: 6px;
+      padding: 4px 10px; font-weight: 800; font-size: 11px; cursor: pointer; white-space: nowrap;
+    }
+    .toast-btn:hover { background: #fbbf24; }
+
+    /* Viewport HUD Overlays */
+    .hud-bottom {
+      position: absolute; bottom: 12px; left: 12px; right: 12px;
+      display: flex; align-items: flex-end; justify-content: space-between; pointer-events: none;
+    }
+    .hud-chip {
+      pointer-events: auto;
+      background: rgba(8, 13, 24, 0.84);
+      border: 1px solid var(--border-soft);
+      backdrop-filter: blur(8px);
+      border-radius: 8px; padding: 6px 10px;
+      font-size: 11px; color: #cbd5e1;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .legend-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 4px; }
+
+    /* Room Inspector Cards */
+    .rooms-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px;
+    }
+    .room-card {
+      background: rgba(8, 13, 24, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 8px; padding: 7px;
+      display: flex; flex-direction: column; gap: 5px;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .room-card.waste {
+      border-color: rgba(245, 158, 11, 0.8);
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.22);
+      background: rgba(69, 26, 3, 0.35);
+    }
+    .room-card.focused {
+      border-color: var(--cyan);
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.28);
+    }
+    .room-top {
+      display: flex; align-items: center; justify-content: space-between; cursor: pointer;
+    }
+    .room-code { font-family: var(--mono); font-weight: 800; font-size: 11.5px; color: #f8fafc; }
+    .room-meta {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 10px; color: var(--muted);
+    }
+    .toggle-pair { display: flex; gap: 4px; }
+    .tog-btn {
+      flex: 1; border: 1px solid rgba(148, 163, 184, 0.22);
+      background: rgba(15, 23, 42, 0.85); color: #94a3b8;
+      border-radius: 5px; padding: 4px 3px; font-size: 10px; font-weight: 700;
+      cursor: pointer; transition: all 0.12s ease;
+    }
+    .tog-btn.on-light {
+      background: rgba(250, 204, 21, 0.22); border-color: rgba(250, 204, 21, 0.65); color: #fde047;
+    }
+    .tog-btn.on-fan {
+      background: rgba(56, 189, 248, 0.22); border-color: rgba(56, 189, 248, 0.65); color: #7dd3fc;
+    }
+    .person-stepper {
+      display: flex; align-items: center; gap: 4px;
+    }
+    .person-step-btn {
+      flex: 1; border: 1px solid rgba(148, 163, 184, 0.24);
+      background: rgba(15, 23, 42, 0.9); color: #cbd5e1;
+      border-radius: 5px; padding: 3px 4px; font-size: 10px; font-weight: 700;
+      cursor: pointer; transition: all 0.12s ease;
+    }
+    .person-step-btn:hover { border-color: var(--emerald); color: #fff; background: rgba(16, 185, 129, 0.18); }
+    .person-step-btn.rem:hover { border-color: var(--amber); background: rgba(245, 158, 11, 0.18); }
+    .person-count-pill {
+      font-family: var(--mono); font-size: 10px; font-weight: 700;
+      padding: 3px 6px; border-radius: 5px;
+      background: rgba(8, 13, 24, 0.9); border: 1px solid rgba(148, 163, 184, 0.2);
+      color: #e2e8f0; min-width: 34px; text-align: center;
+    }
+    .occ-status-line {
+      font-size: 10px; font-weight: 700; padding: 3px 6px; border-radius: 5px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .occ-status-line.occupied {
+      background: rgba(16, 185, 129, 0.16); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.32);
+    }
+    .occ-status-line.vacant {
+      background: rgba(148, 163, 184, 0.1); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.2);
+    }
+    .occ-status-line.waste {
+      background: rgba(245, 158, 11, 0.2); color: #fde68a; border: 1px solid rgba(245, 158, 11, 0.45);
+    }
+
+    /* Alert Feed */
+    .alert-feed {
+      display: flex; flex-direction: column; gap: 5px;
+      max-height: 220px; overflow-y: auto;
+    }
+    .alert-item {
+      background: rgba(8, 13, 24, 0.72);
+      border-left: 3px solid var(--amber);
+      border-radius: 5px; padding: 6px 8px;
+      font-size: 10.5px; line-height: 1.35;
+    }
+    .alert-item.info { border-left-color: var(--cyan); }
+    .alert-item.success { border-left-color: var(--emerald); }
+    .alert-item.danger { border-left-color: var(--red); }
+    .alert-ts { font-family: var(--mono); font-size: 9.5px; color: var(--muted); }
+
+    @media (max-width: 1200px) {
+      #app { grid-template-columns: 280px 1fr 295px; }
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+  <!-- TOP HEADER -->
+  <header>
+    <div class="brand">
+      <div class="brand-badge">PES</div>
+      <div>
+        <div class="brand-title">PESITM Shivamogga — Smart Hostel AI Robot</div>
+        <div class="brand-sub" id="campus-subtitle">AB • Autonomous Boys Hostel • Ground Floor (Warden Desk)</div>
+      </div>
+    </div>
+
+    <div class="header-controls">
+      <div class="ctrl-group" id="building-selector">
+        <span class="ctrl-label">Hostel</span>
+        <button class="pill active" data-b="AB" title="Autonomous Boys Hostel">AB</button>
+        <button class="pill" data-b="AG" title="Autonomous Girls Hostel">AG</button>
+        <button class="pill" data-b="VB" title="VTU Boys Hostel">VB</button>
+        <button class="pill" data-b="VG" title="VTU Girls Hostel">VG</button>
+      </div>
+
+      <div class="ctrl-group" id="floor-selector">
+        <span class="ctrl-label">Floor</span>
+        <button class="pill active" data-f="0">G (0)</button>
+        <button class="pill" data-f="1">F1</button>
+        <button class="pill" data-f="2">F2</button>
+        <button class="pill" data-f="3">F3</button>
+      </div>
+
+      <div class="ctrl-group">
+        <span class="ctrl-label">Walls</span>
+        <button class="pill active" id="btn-wall-cutaway">Cutaway 0.52m</button>
+        <button class="pill" id="btn-wall-full">Full 1.65m</button>
+      </div>
+
+      <div class="ctrl-group" id="camera-presets">
+        <span class="ctrl-label">Cam</span>
+        <button class="pill active" data-cam="isometric">Isometric</button>
+        <button class="pill" data-cam="top">Top-Down Clear</button>
+        <button class="pill" data-cam="follow">Follow Bot</button>
+        <button class="pill" data-cam="room">Room Interior</button>
+      </div>
+
+      <div class="ctrl-group" id="floor-tool-selector">
+        <span class="ctrl-label">Click Tool</span>
+        <button class="pill active" data-tool="inspect" title="Click room to zoom Room Interior">Inspect</button>
+        <button class="pill" data-tool="dirt" title="Click walkable floor tile to drop dirt">Add Dirt</button>
+        <button class="pill" data-tool="obstacle" title="Click walkable floor tile to toggle dynamic obstacle">Add Obstacle</button>
+        <button class="pill" data-tool="person" title="Click inside a room's walkable floor tile to add or remove a student">Add Person</button>
+      </div>
+
+      <div class="ctrl-group">
+        <button class="pill" id="btn-ws-toggle" title="Switch between standalone browser simulation and FastAPI WebSocket backend">Mode: Standalone</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- LEFT SIDEBAR: ROBOT AI, SILICON COMPRESS BMS, TIMETABLE -->
+  <aside id="left-panel">
+    <!-- Robot Navigation & Status -->
+    <section class="card">
+      <div class="card-header">
+        <div class="card-title">🤖 Autonomous Robot Agent</div>
+        <span class="badge" id="robot-state-badge">PATROLLING</span>
+      </div>
+      <div class="kv-grid">
+        <div class="kv-box">
+          <div class="kv-label">Bot Location</div>
+          <div class="kv-val" id="bot-loc-val">AB-F0 (2, 6)</div>
+        </div>
+        <div class="kv-box">
+          <div class="kv-label">Target / Task</div>
+          <div class="kv-val" id="bot-target-val">AB-001</div>
+        </div>
+        <div class="kv-box">
+          <div class="kv-label">BFS Path Steps</div>
+          <div class="kv-val" id="bot-bfs-val">0 steps</div>
+        </div>
+        <div class="kv-box">
+          <div class="kv-label">Floor Dirt Left</div>
+          <div class="kv-val" id="floor-dirt-val">0 / 0</div>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="pill active" data-speed="1">1x</button>
+        <button class="pill" data-speed="2">2x</button>
+        <button class="pill" data-speed="5">5x</button>
+        <button class="btn" id="btn-pause-sim">⏸ Pause</button>
+        <button class="btn emerald" id="btn-reseed-dirt">🧹 Reseed Dirt</button>
+      </div>
+    </section>
+
+    <!-- Silicon Compress 14,000 mAh Battery & BMS -->
+    <section class="card">
+      <div class="card-header">
+        <div class="card-title">🔋 Silicon Compress BMS</div>
+        <span class="badge green" id="bms-soh-badge">99% SoH</span>
+      </div>
+      <div style="font-size:10px; color:#94a3b8; display:flex; justify-content:space-between;">
+        <span>14,000 mAh • 21.6V 6S Si-C</span>
+        <span>302.4 Wh • 240m Max</span>
+      </div>
+      <div class="batt-bar-wrap" title="20% Reserve Threshold (2,800 mAh)">
+        <div class="batt-bar-fill" id="batt-bar-fill"></div>
+        <div class="batt-reserve-mark"></div>
+      </div>
+      <div class="kv-grid">
+        <div class="kv-box">
+          <div class="kv-label">Capacity</div>
+          <div class="kv-val" id="bms-mah-val">14,000 mAh (100%)</div>
+        </div>
+        <div class="kv-box">
+          <div class="kv-label">Energy / Runtime</div>
+          <div class="kv-val" id="bms-wh-val">302.4 Wh / 240m</div>
+        </div>
+        <div class="kv-box">
+          <div class="kv-label">Pack Voltage</div>
+          <div class="kv-val" id="bms-volt-val">21.60 V</div>
+        </div>
+        <div class="kv-box">
+          <div class="kv-label">Current / Anode</div>
+          <div class="kv-val" id="bms-curr-val">-1.85A • 29.8°C</div>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn danger" id="btn-test-reserve">⚡ Test 20% Reserve Return</button>
+        <button class="btn emerald" id="btn-instant-charge">🔋 Instant 100% Charge</button>
+      </div>
+    </section>
+
+    <!-- PESITM Weekly Student Occupancy Timetable -->
+    <section class="card">
+      <div class="card-header">
+        <div class="card-title">📅 PESITM Weekly Timetable</div>
+        <span class="badge green" id="timetable-status-badge">VACANT</span>
+      </div>
+      <div class="day-pills" id="day-pills">
+        <button class="day-btn active" data-day="MON">MON</button>
+        <button class="day-btn" data-day="TUE">TUE</button>
+        <button class="day-btn" data-day="WED">WED</button>
+        <button class="day-btn" data-day="THU">THU</button>
+        <button class="day-btn" data-day="FRI">FRI</button>
+        <button class="day-btn" data-day="SAT">SAT</button>
+        <button class="day-btn sun" data-day="SUN">SUN</button>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; font-size:10.5px; color:#cbd5e1;">
+        <span id="timetable-rule-desc">Morning Class → Auto-Clean &amp; Inspect</span>
+        <button class="pill" id="btn-live-clock" style="padding:3px 6px;">🕒 Live Clock</button>
+      </div>
+      <div class="slot-list" id="slot-list"></div>
+    </section>
+  </aside>
+
+  <!-- CENTER: 3D WEBGL VIEWPORT -->
+  <main id="viewport-wrap">
+    <div id="waste-toast">
+      <span id="waste-toast-msg">⚠️ Empty Room Waste (AB-102): 0 students detected, LED Tube Light &amp; Ceiling Fan still ON!</span>
+      <button class="toast-btn" id="btn-toast-shutoff">Relay Auto-Off</button>
+    </div>
+
+    <canvas id="three-canvas"></canvas>
+
+    <div class="hud-bottom">
+      <div class="hud-chip">
+        <span><i class="legend-dot" style="background:#38bdf8;"></i>AI Robot</span>
+        <span><i class="legend-dot" style="background:#10b981;"></i>Occupied Beacon / 3.2C Dock</span>
+        <span><i class="legend-dot" style="background:#f59e0b;"></i>Empty Waste Alert</span>
+        <span><i class="legend-dot" style="background:#a855f7;"></i>BFS Path</span>
+      </div>
+      <div class="hud-chip" id="hud-tip">
+        Tool: Inspect (Zoom Room) • Switch to Add Person / Add Dirt / Add Obstacle in top bar
+      </div>
+    </div>
+  </main>
+
+  <!-- RIGHT SIDEBAR: ROOM INSPECTOR & ALERTS FEED -->
+  <aside id="right-panel">
+    <section class="card">
+      <div class="card-header">
+        <div class="card-title">🏢 Room Inspector (<span id="inspector-floor-tag">AB Floor 0</span>)</div>
+        <span class="badge" id="waste-count-badge">0 Waste</span>
+      </div>
+      <div class="btn-row">
+        <button class="btn amber" id="btn-sim-waste">💡 Simulate Left-On Lights/Fans</button>
+        <button class="btn emerald" id="btn-auto-shutoff">🔌 Relay Auto-Off All Empty Rooms</button>
+      </div>
+      <div class="rooms-grid" id="rooms-grid"></div>
+    </section>
+
+    <section class="card" style="flex:1; min-height: 170px;">
+      <div class="card-header">
+        <div class="card-title">📡 Room Occupancy &amp; Energy Alerts</div>
+        <button class="pill" id="btn-clear-logs" style="padding:2px 6px;">Clear</button>
+      </div>
+      <div class="alert-feed" id="alert-feed"></div>
+    </section>
+  </aside>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  // =========================================================================
+  // 1. CAMPUS ARCHITECTURE & CONSTANTS (4 Hostels x 4 Floors x 8 Rooms = 128)
+  // =========================================================================
+  const GRID_W = 29;
+  const GRID_H = 13;
+
+  const BUILDINGS = {
+    AB: { code: "AB", name: "Autonomous Boys Hostel", gender: "boys", deskTitle: "WARDEN DESK" },
+    AG: { code: "AG", name: "Autonomous Girls Hostel", gender: "girls", deskTitle: "MATRON DESK" },
+    VB: { code: "VB", name: "VTU Boys Hostel", gender: "boys", deskTitle: "WARDEN DESK" },
+    VG: { code: "VG", name: "VTU Girls Hostel", gender: "girls", deskTitle: "MATRON DESK" }
+  };
+
+  // Room column ranges (6 cells wide each, separated by walls at x=0,7,14,21,28)
+  const ROOM_COLS = [
+    { xMin: 1, xMax: 6, doorX: [3, 4] },
+    { xMin: 8, xMax: 13, doorX: [10, 11] },
+    { xMin: 15, xMax: 20, doorX: [17, 18] },
+    { xMin: 22, xMax: 27, doorX: [24, 25] }
+  ];
+
+  // Time slots per PESITM Weekly Timetable
+  const TIME_SLOTS = [
+    { id: "S1", label: "08:00 AM – 10:00 AM", name: "Morning Class", startMin: 480, endMin: 600 },
+    { id: "S2", label: "10:00 AM – 10:30 AM", name: "Short Break", startMin: 600, endMin: 630 },
+    { id: "S3", label: "10:30 AM – 12:30 PM", name: "Forenoon Class", startMin: 630, endMin: 750 },
+    { id: "S4", label: "12:30 PM – 01:30 PM", name: "Lunch Break", startMin: 750, endMin: 810 },
+    { id: "S5", label: "01:30 PM – 04:30 PM", name: "Afternoon / Weekly 2 Labs", startMin: 810, endMin: 990 },
+    { id: "S6", label: "04:30 PM – 07:00 PM", name: "Evening Hostel", startMin: 990, endMin: 1140 },
+    { id: "S7", label: "07:00 PM – 08:30 PM", name: "Dinner / Study", startMin: 1140, endMin: 1230 },
+    { id: "S8", label: "08:30 PM – 08:00 AM", name: "Night Hours", startMin: 1230, endMin: 480 }
+  ];
+
+  const DAYS = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
+
+  function evaluateTimetable(day, slotId) {
+    if (day === "SUN") {
+      return { occupied: true, action: "DOCK_STANDBY", reason: "Sunday Holiday → Students Present (Docked Standby)" };
+    }
+    if (slotId === "S1" || slotId === "S3" || slotId === "S7") {
+      const slotObj = TIME_SLOTS.find(s => s.id === slotId);
+      return { occupied: false, action: "AUTO_CLEAN", reason: `${slotObj.name} → Rooms Vacant → Auto-Clean & Inspect` };
+    }
+    if (slotId === "S5") {
+      if (day === "MON" || day === "THU") {
+        return { occupied: false, action: "AUTO_CLEAN", reason: `${day} Full Day + Labs → Rooms Vacant → Auto-Clean & Inspect` };
+      }
+      return { occupied: true, action: "DOCK_STANDBY", reason: `${day} Off-Day after 12:30 PM → Students Present → Dock & Standby` };
+    }
+    if (slotId === "S8") {
+      return { occupied: true, action: "SILENT_CHARGE", reason: "Night Hours → Students Sleeping → Docked Silent Charging" };
+    }
+    const slotObj = TIME_SLOTS.find(s => s.id === slotId);
+    return { occupied: true, action: "DOCK_STANDBY", reason: `${slotObj.name} → Students Present → Dock & Standby` };
+  }
+
+  function detectLiveDayAndSlot() {
+    const now = new Date();
+    const jsDay = now.getDay(); // 0=Sun..6=Sat
+    const dayMap = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+    const day = dayMap[jsDay];
+    const mins = now.getHours() * 60 + now.getMinutes();
+    let slotId = "S8";
+    for (const s of TIME_SLOTS) {
+      if (s.id === "S8") continue;
+      if (mins >= s.startMin && mins < s.endMin) { slotId = s.id; break; }
+    }
+    return { day, slotId };
+  }
+
+  // Build 29x13 occupancy grid (0=walkable, 1=wall, 2=cot/desk/obstacle)
+  function createFloorGrid(floorNum) {
+    const grid = Array.from({ length: GRID_H }, () => Array(GRID_W).fill(0));
+
+    // Outer boundary walls
+    for (let x = 0; x < GRID_W; x++) {
+      grid[0][x] = 1;
+      grid[GRID_H - 1][x] = 1;
+    }
+    for (let z = 0; z < GRID_H; z++) {
+      grid[z][0] = 1;
+      grid[z][GRID_W - 1] = 1;
+    }
+
+    // Room divider walls (north z=1..4, south z=8..11)
+    for (const wx of [7, 14, 21]) {
+      for (let z = 1; z <= 4; z++) grid[z][wx] = 1;
+      for (let z = 8; z <= 11; z++) grid[z][wx] = 1;
+    }
+
+    // Corridor partition walls with 2-cell open doorways
+    for (let x = 1; x < GRID_W - 1; x++) {
+      grid[4][x] = 1;
+      grid[8][x] = 1;
+    }
+    for (const col of ROOM_COLS) {
+      for (const dx of col.doorX) {
+        grid[4][dx] = 0;
+        grid[8][dx] = 0;
+      }
+    }
+
+    // Furniture inside each room (twin cots + central study desk = 2)
+    for (const col of ROOM_COLS) {
+      // North room furniture (z = 1..3)
+      grid[1][col.xMin] = 2; grid[2][col.xMin] = 2;       // Left cot
+      grid[1][col.xMax] = 2; grid[2][col.xMax] = 2;       // Right cot
+      grid[1][col.xMin + 2] = 2; grid[1][col.xMin + 3] = 2; // Study desk
+
+      // South room furniture (z = 9..11)
+      grid[10][col.xMin] = 2; grid[11][col.xMin] = 2;     // Left cot
+      grid[10][col.xMax] = 2; grid[11][col.xMax] = 2;     // Right cot
+      grid[11][col.xMin + 2] = 2; grid[11][col.xMin + 3] = 2; // Study desk
+    }
+
+    // Ground floor (Floor 0): 3.2C Charging Dock hardware at (1,6) & Reception Desk at (27,6)
+    if (floorNum === 0) {
+      grid[6][1] = 2;  // Dock pedestal
+      grid[6][27] = 2; // Warden / Matron reception desk
+    }
+
+    return grid;
+  }
+
+  function buildRoomDefinitions(buildingCode, floorNum, grid) {
+    const rooms = [];
+    for (let i = 0; i < 8; i++) {
+      const isNorth = i < 4;
+      const col = ROOM_COLS[i % 4];
+      const numStr = `${floorNum}0${i + 1}`;
+      const code = `${buildingCode}-${numStr}`;
+      const zMin = isNorth ? 1 : 9;
+      const zMax = isNorth ? 3 : 11;
+      const cx = (col.xMin + col.xMax) / 2;
+      const cz = (zMin + zMax) / 2;
+      const doorX = col.doorX[0];
+      const doorZ = isNorth ? 4 : 8;
+
+      // Student standing positions (walkable tiles inside room)
+      const studentCells = isNorth
+        ? [{ x: col.xMin + 1, z: 2 }, { x: col.xMax - 1, z: 2 }]
+        : [{ x: col.xMin + 1, z: 10 }, { x: col.xMax - 1, z: 10 }];
+
+      // Walkable dirt spawn cells
+      const walkableCells = [];
+      for (let z = zMin; z <= zMax; z++) {
+        for (let x = col.xMin; x <= col.xMax; x++) {
+          if (grid[z][x] === 0) walkableCells.push({ x, z });
+        }
+      }
+
+      rooms.push({
+        id: i,
+        code,
+        building: buildingCode,
+        floor: floorNum,
+        isNorth,
+        xMin: col.xMin,
+        xMax: col.xMax,
+        zMin,
+        zMax,
+        cx,
+        cz,
+        door: { x: doorX, z: doorZ },
+        studentCells,
+        activeStudents: [],
+        walkableCells,
+        occupied: false,
+        personCount: 0,
+        studentCount: 0,
+        lightOn: false,
+        fanOn: false,
+        wasteFlagged: false,
+        dirtCells: []
+      });
+    }
+    return rooms;
+  }
+
+  function seedDirtForFloor(floorObj) {
+    floorObj.rooms.forEach(room => {
+      room.dirtCells = [];
+      room.walkableCells.forEach((cell, idx) => {
+        if ((idx + room.id + floorObj.floor) % 2 === 0 || idx === 0) {
+          room.dirtCells.push({ x: cell.x, z: cell.z });
+        }
+      });
+    });
+  }
+
+  // =========================================================================
+  // 2. APPLICATION STATE (16 FLOORS + SILICON COMPRESS BMS + TIMETABLE)
+  // =========================================================================
+  const state = {
+    mode: "standalone", // "standalone" | "ws"
+    ws: null,
+    wsConnected: false,
+    activeBuilding: "AB",
+    activeFloor: 0,
+    wallMode: "cutaway", // "cutaway" (0.52m) | "full" (1.65m)
+    cameraPreset: "isometric",
+    floorTool: "inspect", // "inspect" | "dirt" | "obstacle" | "person"
+    focusedRoomCode: "AB-001",
+    paused: false,
+    simSpeed: 1,
+    timetable: {
+      day: "MON",
+      slotId: "S1",
+      liveClock: false,
+      occupied: false,
+      action: "AUTO_CLEAN",
+      reason: "Morning Class → Rooms Vacant → Auto-Clean & Inspect"
+    },
+    bms: {
+      capacityMah: 14000,
+      maxMah: 14000,
+      reserveMah: 2800,
+      nominalVoltage: 21.6,
+      maxWh: 302.4,
+      voltage: 21.6,
+      currentA: -1.85,
+      anodeTempC: 29.8,
+      sohPct: 99
+    },
+    robot: {
+      building: "AB",
+      floor: 0,
+      gx: 2,
+      gz: 6,
+      renderX: 2,
+      renderZ: 6,
+      yaw: 0,
+      state: "PATROLLING", // PATROLLING | CLEANING | RETURN_TO_DOCK | CHARGING_3.2C | DOCKED_STANDBY
+      targetRoom: "AB-001",
+      path: [],
+      dockPos: { x: 2, z: 6 },
+      liftPos: { x: 14, z: 6 },
+      stepAccumulator: 0,
+      cleanedCount: 0
+    },
+    floors: {}, // key: `${b}-${f}`
+    alerts: []
+  };
+
+  // Initialize all 4 buildings x 4 floors
+  for (const bCode of Object.keys(BUILDINGS)) {
+    for (let f = 0; f < 4; f++) {
+      const grid = createFloorGrid(f);
+      const rooms = buildRoomDefinitions(bCode, f, grid);
+      const floorObj = { building: bCode, floor: f, grid, rooms, customObstacles: [] };
+      seedDirtForFloor(floorObj);
+      state.floors[`${bCode}-${f}`] = floorObj;
+    }
+  }
+
+  function getActiveFloorData() {
+    return state.floors[`${state.activeBuilding}-${state.activeFloor}`];
+  }
+
+  function getRobotFloorData() {
+    return state.floors[`${state.robot.building}-${state.robot.floor}`];
+  }
+
+  // =========================================================================
+  // 3. BFS SHORTEST-PATH NAVIGATION (AVOIDING WALLS, COTS/DESKS, STUDENTS)
+  // =========================================================================
+  function bfsShortestPath(floorData, start, goal) {
+    const grid = floorData.grid;
+    const blocked = new Set();
+    // Avoid standing students inside occupied rooms (dynamic BFS obstacles)
+    for (const room of floorData.rooms) {
+      if (room.activeStudents && room.activeStudents.length > 0) {
+        for (const sc of room.activeStudents) {
+          blocked.add(`${sc.x},${sc.z}`);
+        }
+      }
+    }
+
+    const startKey = `${start.x},${start.z}`;
+    const goalKey = `${goal.x},${goal.z}`;
+    if (startKey === goalKey) return [];
+
+    const queue = [[start.x, start.z]];
+    const parent = new Map();
+    parent.set(startKey, null);
+    const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+
+    while (queue.length > 0) {
+      const [cx, cz] = queue.shift();
+      const cKey = `${cx},${cz}`;
+      if (cKey === goalKey) {
+        const path = [];
+        let cur = goalKey;
+        while (cur && cur !== startKey) {
+          const [px, pz] = cur.split(",").map(Number);
+          path.unshift({ x: px, z: pz });
+          cur = parent.get(cur);
+        }
+        return path;
+      }
+
+      for (const [dx, dz] of dirs) {
+        const nx = cx + dx;
+        const nz = cz + dz;
+        if (nx < 0 || nx >= GRID_W || nz < 0 || nz >= GRID_H) continue;
+        if (grid[nz][nx] !== 0) continue;
+        const nKey = `${nx},${nz}`;
+        if (blocked.has(nKey) && nKey !== goalKey) continue;
+        if (!parent.has(nKey)) {
+          parent.set(nKey, cKey);
+          queue.push([nx, nz]);
+        }
+      }
+    }
+    return [];
+  }
+
+  // =========================================================================
+  // 4. ALERTS, TOAST & ROOM WASTE INSPECTOR
+  // =========================================================================
+  let toastTimeout = null;
+  function pushAlert(message, level = "warn") {
+    const now = new Date();
+    const ts = now.toTimeString().slice(0, 8);
+    state.alerts.unshift({ ts, message, level });
+    if (state.alerts.length > 60) state.alerts.pop();
+    renderAlertsFeed();
+  }
+
+  function showWasteToast(room) {
+    const items = [];
+    if (room.lightOn) items.push("LED Tube Light");
+    if (room.fanOn) items.push("Ceiling Fan");
+    const msg = `⚠️ Empty Room Waste (${room.code}): 0 students detected, ${items.join(" & ")} still ON!`;
+    document.getElementById("waste-toast-msg").textContent = msg;
+    const toast = document.getElementById("waste-toast");
+    toast.classList.add("show");
+    clearTimeout(toastTimeout);
+    toastTimeout = setTimeout(() => toast.classList.remove("show"), 6500);
+    return msg;
+  }
+
+  function setRoomStudents(room, coords) {
+    room.activeStudents = coords.map(c => ({ x: c.x, z: c.z }));
+    room.personCount = room.activeStudents.length;
+    room.studentCount = room.personCount;
+    room.occupied = room.personCount > 0;
+  }
+
+  function refreshWasteToastVisibility() {
+    const fData = getActiveFloorData();
+    const anyWaste = fData.rooms.some(r => !r.occupied && (r.lightOn || r.fanOn));
+    if (!anyWaste) {
+      document.getElementById("waste-toast").classList.remove("show");
+    }
+  }
+
+  function evaluateRoomWaste(room, emitAlert = true) {
+    const isWaste = !room.occupied && (room.lightOn || room.fanOn);
+    if (isWaste && !room.wasteFlagged) {
+      room.wasteFlagged = true;
+      if (emitAlert) {
+        const items = [];
+        if (room.lightOn) items.push("LED Tube Light");
+        if (room.fanOn) items.push("Ceiling Fan");
+        const text = `⚠️ Empty Room Waste (${room.code}): 0 students detected, ${items.join(" & ")} still ON!`;
+        pushAlert(text, "warn");
+        if (room.building === state.activeBuilding && room.floor === state.activeFloor) {
+          showWasteToast(room);
+        }
+      }
+    } else if (!isWaste && room.wasteFlagged) {
+      room.wasteFlagged = false;
+      if (emitAlert && room.occupied) {
+        pushAlert(`🟢 Person Inside (${room.code}): ${room.personCount}/2 student(s) detected — empty-room waste alert auto-resolved.`, "success");
+      }
+      refreshWasteToastVisibility();
+    }
+  }
+
+  function syncOccupancyAcrossCampus() {
+    const evalRes = evaluateTimetable(state.timetable.day, state.timetable.slotId);
+    state.timetable.occupied = evalRes.occupied;
+    state.timetable.action = evalRes.action;
+    state.timetable.reason = evalRes.reason;
+
+    for (const key of Object.keys(state.floors)) {
+      const floorData = state.floors[key];
+      for (const room of floorData.rooms) {
+        setRoomStudents(room, evalRes.occupied ? room.studentCells : []);
+        // When students are present during evening/night/breaks, typical rooms have light/fan on; when they leave, simulate occasional forgotten appliances
+        if (evalRes.occupied && state.timetable.slotId !== "S8") {
+          if (room.id % 3 === 0) room.lightOn = true;
+          if (room.id % 2 === 0) room.fanOn = true;
+        }
+        evaluateRoomWaste(room, true);
+      }
+    }
+
+    if (evalRes.occupied && state.robot.state !== "CHARGING_3.2C" && state.robot.state !== "RETURN_TO_DOCK") {
+      state.robot.state = "RETURN_TO_DOCK";
+      state.robot.path = [];
+      pushAlert(`Timetable (${state.timetable.day} ${state.timetable.slotId}): Students present — robot returning to dock.`, "info");
+    } else if (!evalRes.occupied && state.robot.state === "DOCKED_STANDBY" && state.bms.capacityMah > state.bms.reserveMah) {
+      state.robot.state = "PATROLLING";
+      pushAlert(`Timetable (${state.timetable.day} ${state.timetable.slotId}): Rooms vacant — autonomous patrol resumed.`, "success");
+    }
+  }
+
+  // =========================================================================
+  // 5. SILICON COMPRESS 14,000 mAh BMS & AUTONOMOUS LOOP
+  // =========================================================================
+  function updateBmsDerived() {
+    const soc = Math.max(0, Math.min(1, state.bms.capacityMah / state.bms.maxMah));
+    state.bms.voltage = +(18.0 + 3.6 * soc).toFixed(2);
+    const wh = +(state.bms.maxWh * soc).toFixed(1);
+    const pct = Math.round(soc * 100);
+    const estMin = Math.round(240 * soc);
+    return { soc, pct, wh, estMin };
+  }
+
+  function stepAutonomousAgent() {
+    if (state.paused || state.mode === "ws") return false;
+    let roomsUiDirty = false;
+
+    const bot = state.robot;
+    const bms = state.bms;
+    const botFloor = getRobotFloorData();
+
+    // 1. Check 20% Reserve Rule (<= 2,800 mAh)
+    if (bms.capacityMah <= bms.reserveMah && bot.state !== "RETURN_TO_DOCK" && bot.state !== "CHARGING_3.2C") {
+      bot.state = "RETURN_TO_DOCK";
+      bot.targetRoom = `${bot.building}-DOCK`;
+      bot.path = [];
+      pushAlert(`🔋 Battery ≤ 2,800 mAh (20% reserve) on ${bot.building}-F${bot.floor}! Interrupting cleaning → Returning to 3.2C Dock.`, "danger");
+    }
+
+    // 2. Charging at Ground Floor Dock (x=2, z=6)
+    if (bot.state === "CHARGING_3.2C") {
+      bms.currentA = 44.8;
+      bms.anodeTempC = Math.min(34.2, +(bms.anodeTempC + 0.18).toFixed(1));
+      bms.capacityMah = Math.min(bms.maxMah, bms.capacityMah + 700);
+      if (bms.capacityMah >= bms.maxMah) {
+        bms.capacityMah = bms.maxMah;
+        bms.currentA = 0.0;
+        pushAlert(`⚡ 3.2C Fast Charge complete (14,000 mAh / 100%).`, "success");
+        if (!state.timetable.occupied) {
+          bot.state = "PATROLLING";
+        } else {
+          bot.state = "DOCKED_STANDBY";
+        }
+      }
+      return false;
+    }
+
+    // 3. Docked Standby when students are present
+    if (bot.state === "DOCKED_STANDBY") {
+      bms.currentA = 0.0;
+      bms.anodeTempC = Math.max(29.4, +(bms.anodeTempC - 0.08).toFixed(1));
+      if (state.timetable.slotId === "S8" && bms.capacityMah < bms.maxMah) {
+        bms.capacityMah = Math.min(bms.maxMah, bms.capacityMah + 350);
+        bms.currentA = 12.4;
+      }
+      return false;
+    }
+
+    // 4. Active Movement / Patrol Discharge (-1.85A equivalent scaled for interactive demo)
+    bms.currentA = -1.85;
+    bms.anodeTempC = Math.min(32.6, Math.max(29.4, +(bms.anodeTempC + 0.02).toFixed(2)));
+    bms.capacityMah = Math.max(0, bms.capacityMah - 22);
+
+    // 5. Return to Dock logic (multi-floor via lift at (14,6) -> Floor 0 Dock (2,6))
+    if (bot.state === "RETURN_TO_DOCK") {
+      if (bot.floor !== 0) {
+        if (bot.gx === bot.liftPos.x && bot.gz === bot.liftPos.z) {
+          bot.floor = 0;
+          bot.path = [];
+          pushAlert(`🛗 Robot descended lift to ${bot.building} Ground Floor (F0) toward 3.2C Dock.`, "info");
+        } else if (bot.path.length === 0) {
+          bot.path = bfsShortestPath(botFloor, { x: bot.gx, z: bot.gz }, bot.liftPos);
+        }
+      } else {
+        if (bot.gx === bot.dockPos.x && bot.gz === bot.dockPos.z) {
+          bot.path = [];
+          if (bms.capacityMah < bms.maxMah && (bms.capacityMah <= bms.reserveMah || state.timetable.occupied)) {
+            bot.state = bms.capacityMah < bms.maxMah && !state.timetable.occupied ? "CHARGING_3.2C" : "DOCKED_STANDBY";
+          } else {
+            bot.state = state.timetable.occupied ? "DOCKED_STANDBY" : "PATROLLING";
+          }
+          return false;
+        } else if (bot.path.length === 0) {
+          bot.path = bfsShortestPath(botFloor, { x: bot.gx, z: bot.gz }, bot.dockPos);
+        }
+      }
+    }
+
+    // 6. Patrolling & Cleaning Dirt Spots
+    if (bot.state === "PATROLLING" || bot.state === "CLEANING") {
+      // Find dirt spot on current robot floor
+      if (bot.path.length === 0) {
+        let nextTarget = null;
+        let targetRoomObj = null;
+
+        // Prioritize currently viewed building/floor if robot isn't there yet and floor has dirt
+        const viewedFloor = getActiveFloorData();
+        const botHasDirt = botFloor.rooms.some(r => r.dirtCells.length > 0);
+
+        if (!botHasDirt) {
+          // Move to another floor in same building or viewed building
+          if (bot.building !== state.activeBuilding || bot.floor !== state.activeFloor) {
+            if (viewedFloor.rooms.some(r => r.dirtCells.length > 0)) {
+              bot.building = state.activeBuilding;
+              bot.floor = state.activeFloor;
+              bot.gx = bot.liftPos.x; bot.gz = bot.liftPos.z;
+              bot.renderX = bot.gx; bot.renderZ = bot.gz;
+            }
+          }
+        }
+
+        const currentFloor = getRobotFloorData();
+        let bestDist = Infinity;
+        for (const r of currentFloor.rooms) {
+          if (r.occupied) continue;
+          for (const d of r.dirtCells) {
+            const dist = Math.abs(d.x - bot.gx) + Math.abs(d.z - bot.gz);
+            if (dist < bestDist) {
+              bestDist = dist;
+              nextTarget = d;
+              targetRoomObj = r;
+            }
+          }
+        }
+
+        if (nextTarget && targetRoomObj) {
+          bot.state = "CLEANING";
+          bot.targetRoom = targetRoomObj.code;
+          bot.path = bfsShortestPath(currentFloor, { x: bot.gx, z: bot.gz }, nextTarget);
+        } else {
+          // All rooms on floor clean -> reseed next floor or patrol corridor
+          bot.state = "PATROLLING";
+          const nextFloorNum = (bot.floor + 1) % 4;
+          const nextFloorObj = state.floors[`${bot.building}-${nextFloorNum}`];
+          if (nextFloorObj.rooms.some(r => r.dirtCells.length > 0)) {
+            if (bot.gx === bot.liftPos.x && bot.gz === bot.liftPos.z) {
+              bot.floor = nextFloorNum;
+              bot.targetRoom = `${bot.building}-F${nextFloorNum}`;
+              pushAlert(`✅ ${bot.building}-F${(nextFloorNum + 3) % 4} clean! Robot moved to Floor ${nextFloorNum}.`, "success");
+            } else {
+              bot.targetRoom = "LIFT -> F" + nextFloorNum;
+              bot.path = bfsShortestPath(currentFloor, { x: bot.gx, z: bot.gz }, bot.liftPos);
+            }
+          } else {
+            // Patrol center corridor
+            const patrolGoal = bot.gx < 14 ? { x: 24, z: 6 } : { x: 4, z: 6 };
+            bot.targetRoom = "CORRIDOR";
+            bot.path = bfsShortestPath(currentFloor, { x: bot.gx, z: bot.gz }, patrolGoal);
+          }
+        }
+      }
+    }
+
+    // 7. Advance 1 grid step along BFS path (re-routing/yielding if a person or obstacle appeared)
+    if (bot.path.length > 0) {
+      const fData = getRobotFloorData();
+      const nextPreview = bot.path[0];
+      const studentBlocking = fData.rooms.some(r =>
+        r.activeStudents.some(s => s.x === nextPreview.x && s.z === nextPreview.z)
+      );
+      if (fData.grid[nextPreview.z][nextPreview.x] !== 0 || studentBlocking) {
+        const goal = bot.path[bot.path.length - 1];
+        bot.path = bfsShortestPath(fData, { x: bot.gx, z: bot.gz }, goal);
+        if (bot.path.length === 0) return roomsUiDirty;
+        const rerouted = bot.path[0];
+        const stillBlocked = fData.rooms.some(r =>
+          r.activeStudents.some(s => s.x === rerouted.x && s.z === rerouted.z)
+        );
+        if (fData.grid[rerouted.z][rerouted.x] !== 0 || stillBlocked) return roomsUiDirty;
+      }
+
+      const nextCell = bot.path.shift();
+      const dx = nextCell.x - bot.gx;
+      const dz = nextCell.z - bot.gz;
+      if (dx !== 0 || dz !== 0) {
+        bot.yaw = Math.atan2(dx, dz);
+      }
+      bot.gx = nextCell.x;
+      bot.gz = nextCell.z;
+
+      // Clean any dirt at current position
+      for (const room of fData.rooms) {
+        const idx = room.dirtCells.findIndex(d => d.x === bot.gx && d.z === bot.gz);
+        if (idx !== -1) {
+          room.dirtCells.splice(idx, 1);
+          bot.cleanedCount++;
+          roomsUiDirty = true;
+          // Also inspect room waste when entering!
+          evaluateRoomWaste(room, true);
+        }
+      }
+    }
+    return roomsUiDirty;
+  }
+
+  // =========================================================================
+  // 6. THREE.JS r128 3D WEBGL SCENE
+  // =========================================================================
+  const canvas = document.getElementById("three-canvas");
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x070c17);
+  scene.fog = new THREE.FogExp2(0x070c17, 0.012);
+
+  const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 160);
+  camera.position.set(16, 19, 20);
+
+  let controls = null;
+  if (typeof THREE.OrbitControls === "function") {
+    controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    controls.maxPolarAngle = Math.PI * 0.48;
+    controls.minDistance = 4;
+    controls.maxDistance = 48;
+  }
+
+  // Global Lighting
+  const ambientLight = new THREE.AmbientLight(0xcbd5e1, 0.52);
+  scene.add(ambientLight);
+
+  const dirLight = new THREE.DirectionalLight(0xf8fafc, 0.78);
+  dirLight.position.set(14, 26, 16);
+  dirLight.castShadow = true;
+  dirLight.shadow.mapSize.set(2048, 2048);
+  dirLight.shadow.camera.near = 2;
+  dirLight.shadow.camera.far = 70;
+  dirLight.shadow.camera.left = -20;
+  dirLight.shadow.camera.right = 20;
+  dirLight.shadow.camera.top = 15;
+  dirLight.shadow.camera.bottom = -15;
+  scene.add(dirLight);
+
+  // World coordinate converter (centered around 0,0)
+  function gridToWorld(gx, gz) {
+    return { x: gx - (GRID_W - 1) / 2, z: gz - (GRID_H - 1) / 2 };
+  }
+
+  // Scene Groups
+  const buildingGroup = new THREE.Group();
+  const wallsGroup = new THREE.Group();
+  const groundFeatureGroup = new THREE.Group();
+  const dynamicGroup = new THREE.Group();
+  scene.add(buildingGroup);
+  buildingGroup.add(wallsGroup);
+  buildingGroup.add(groundFeatureGroup);
+  buildingGroup.add(dynamicGroup);
+
+  // Base Floor Slab & Subtle Grid
+  const floorBaseGeo = new THREE.BoxGeometry(GRID_W, 0.24, GRID_H);
+  const floorBaseMat = new THREE.MeshStandardMaterial({ color: 0x162033, roughness: 0.85, metalness: 0.1 });
+  const floorBaseMesh = new THREE.Mesh(floorBaseGeo, floorBaseMat);
+  floorBaseMesh.position.y = -0.12;
+  floorBaseMesh.receiveShadow = true;
+  buildingGroup.add(floorBaseMesh);
+
+  // Corridor carpet strip
+  const corrGeo = new THREE.PlaneGeometry(GRID_W - 2, 3.0);
+  const corrMat = new THREE.MeshStandardMaterial({ color: 0x22304a, roughness: 0.9 });
+  const corrMesh = new THREE.Mesh(corrGeo, corrMat);
+  corrMesh.rotation.x = -Math.PI / 2;
+  corrMesh.position.y = 0.004;
+  corrMesh.receiveShadow = true;
+  buildingGroup.add(corrMesh);
+
+  // Lift / Stairwell transfer pad at center (14,6)
+  const liftPosW = gridToWorld(14, 6);
+  const liftPad = new THREE.Mesh(
+    new THREE.RingGeometry(0.32, 0.45, 24),
+    new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide })
+  );
+  liftPad.rotation.x = -Math.PI / 2;
+  liftPad.position.set(liftPosW.x, 0.015, liftPosW.z);
+  buildingGroup.add(liftPad);
+
+  // Wall Material & Meshes (reused & scaled cleanly for Cutaway vs Full Height)
+  const wallMat = new THREE.MeshStandardMaterial({
+    color: 0x64748b,
+    roughness: 0.65,
+    metalness: 0.08,
+    transparent: true,
+    opacity: 0.46
+  });
+  const wallMeshes = [];
+  const sampleGrid = createFloorGrid(0);
+  const wallUnitGeo = new THREE.BoxGeometry(1, 1, 1);
+
+  for (let z = 0; z < GRID_H; z++) {
+    for (let x = 0; x < GRID_W; x++) {
+      if (sampleGrid[z][x] === 1) {
+        const w = new THREE.Mesh(wallUnitGeo, wallMat);
+        const wp = gridToWorld(x, z);
+        w.position.set(wp.x, 0.26, wp.z);
+        w.scale.set(1, 0.52, 1);
+        w.castShadow = true;
+        w.receiveShadow = true;
+        wallsGroup.add(w);
+        wallMeshes.push(w);
+      }
+    }
+  }
+
+  // Helper: Create floating text sprite
+  function makeLabelSprite(text, bg = "rgba(15,23,42,0.88)", color = "#f8fafc", width = 220) {
+    const c = document.createElement("canvas");
+    c.width = width; c.height = 64;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = bg;
+    ctx.strokeStyle = "rgba(56,189,248,0.65)";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(4, 8, width - 8, 48, 12);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = color;
+    ctx.font = "bold 24px Consolas, monospace";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(text, width / 2, 33);
+    const tex = new THREE.CanvasTexture(c);
+    const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+    const sp = new THREE.Sprite(mat);
+    sp.scale.set(width / 100, 0.64, 1);
+    return sp;
+  }
+
+  // Ground Floor Special Features: 3.2C Fast Charging Dock + Reception/Warden/Matron Desk
+  let receptionSprite = null;
+  function buildGroundFeatures() {
+    // 3.2C Charging Dock at (1,6) & pad at (2,6)
+    const dockW = gridToWorld(1, 6);
+    const padW = gridToWorld(2, 6);
+
+    const padMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(0.92, 0.04, 0.92),
+      new THREE.MeshStandardMaterial({ color: 0x064e3b, emissive: 0x10b981, emissiveIntensity: 0.45 })
+    );
+    padMesh.position.set(padW.x, 0.02, padW.z);
+    groundFeatureGroup.add(padMesh);
+
+    const tower = new THREE.Mesh(
+      new THREE.BoxGeometry(0.55, 1.05, 0.65),
+      new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.5, roughness: 0.35 })
+    );
+    tower.position.set(dockW.x, 0.525, dockW.z);
+    tower.castShadow = true;
+    groundFeatureGroup.add(tower);
+
+    const dockStrip = new THREE.Mesh(
+      new THREE.BoxGeometry(0.08, 0.72, 0.35),
+      new THREE.MeshBasicMaterial({ color: 0x10b981 })
+    );
+    dockStrip.position.set(dockW.x + 0.28, 0.55, dockW.z);
+    groundFeatureGroup.add(dockStrip);
+
+    const dockLabel = makeLabelSprite("⚡ 3.2C DOCK", "rgba(6,78,59,0.92)", "#6ee7b7", 210);
+    dockLabel.position.set(dockW.x + 0.3, 1.55, dockW.z);
+    groundFeatureGroup.add(dockLabel);
+
+    // Reception / Warden or Matron Desk at (27,6)
+    const deskW = gridToWorld(27, 6);
+    const deskBase = new THREE.Mesh(
+      new THREE.BoxGeometry(0.85, 0.78, 1.65),
+      new THREE.MeshStandardMaterial({ color: 0x784b2a, roughness: 0.7 })
+    );
+    deskBase.position.set(deskW.x - 0.15, 0.39, deskW.z);
+    deskBase.castShadow = true;
+    groundFeatureGroup.add(deskBase);
+
+    const monitor = new THREE.Mesh(
+      new THREE.BoxGeometry(0.08, 0.34, 0.48),
+      new THREE.MeshStandardMaterial({ color: 0x0f172a, emissive: 0x38bdf8, emissiveIntensity: 0.45 })
+    );
+    monitor.position.set(deskW.x - 0.25, 0.96, deskW.z);
+    groundFeatureGroup.add(monitor);
+
+    // Staff figure behind desk
+    const staff = new THREE.Group();
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.17, 0.52, 10), new THREE.MeshStandardMaterial({ color: 0x1e40af }));
+    torso.position.y = 0.68;
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 12), new THREE.MeshStandardMaterial({ color: 0xf1c27d }));
+    head.position.y = 1.06;
+    staff.add(torso, head);
+    staff.position.set(deskW.x + 0.32, 0, deskW.z);
+    groundFeatureGroup.add(staff);
+
+    receptionSprite = makeLabelSprite("WARDEN DESK", "rgba(30,58,138,0.92)", "#bfdbfe", 210);
+    receptionSprite.position.set(deskW.x - 0.15, 1.65, deskW.z);
+    groundFeatureGroup.add(receptionSprite);
+  }
+  buildGroundFeatures();
+
+  // Build Reusable Room 3D Visuals (8 Rooms on Active Floor)
+  const roomVisuals = [];
+  const clickableRoomMeshes = [];
+
+  function createCotMesh() {
+    const g = new THREE.Group();
+    const woodMat = new THREE.MeshStandardMaterial({ color: 0x8b5a2b, roughness: 0.75 });
+    const mattMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.65 });
+    const pillowMat = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.6 });
+
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.22, 1.78), woodMat);
+    frame.position.y = 0.18;
+    frame.castShadow = true; frame.receiveShadow = true;
+
+    const mattress = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.14, 1.68), mattMat);
+    mattress.position.y = 0.35;
+    mattress.castShadow = true;
+
+    const pillow = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.10, 0.34), pillowMat);
+    pillow.position.set(0, 0.45, -0.58);
+    pillow.castShadow = true;
+
+    g.add(frame, mattress, pillow);
+    return g;
+  }
+
+  function createDeskMesh() {
+    const g = new THREE.Group();
+    const woodMat = new THREE.MeshStandardMaterial({ color: 0x9a6332, roughness: 0.7 });
+    const top = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.08, 0.72), woodMat);
+    top.position.y = 0.56;
+    top.castShadow = true;
+    g.add(top);
+
+    const legGeo = new THREE.BoxGeometry(0.08, 0.54, 0.08);
+    for (const lx of [-0.68, 0.68]) {
+      for (const lz of [-0.28, 0.28]) {
+        const leg = new THREE.Mesh(legGeo, woodMat);
+        leg.position.set(lx, 0.27, lz);
+        g.add(leg);
+      }
+    }
+    return g;
+  }
+
+  function createStudentMesh(isGirls) {
+    const g = new THREE.Group();
+    const shirtColor = isGirls ? 0xec4899 : 0x3b82f6;
+    const legs = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.11, 0.13, 0.52, 10),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b })
+    );
+    legs.position.y = 0.26;
+    const torso = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.14, 0.16, 0.48, 12),
+      new THREE.MeshStandardMaterial({ color: shirtColor })
+    );
+    torso.position.y = 0.72;
+    torso.castShadow = true;
+    const head = new THREE.Mesh(
+      new THREE.SphereGeometry(0.13, 14, 14),
+      new THREE.MeshStandardMaterial({ color: 0xe8b48a })
+    );
+    head.position.y = 1.1;
+    head.castShadow = true;
+    const hair = new THREE.Mesh(
+      new THREE.SphereGeometry(0.135, 12, 12, 0, Math.PI * 2, 0, Math.PI * 0.58),
+      new THREE.MeshStandardMaterial({ color: 0x111827 })
+    );
+    hair.position.y = 1.11;
+    g.add(legs, torso, head, hair);
+    return g;
+  }
+
+  function buildRoomVisualSlots() {
+    const baseRooms = state.floors["AB-0"].rooms;
+    baseRooms.forEach((room, idx) => {
+      const rg = new THREE.Group();
+      const centerW = gridToWorld(room.cx, room.cz);
+
+      // Room Floor Tile (clickable for Room Interior zoom)
+      const tileGeo = new THREE.PlaneGeometry(5.96, 2.96);
+      const tileMat = new THREE.MeshStandardMaterial({ color: 0x26344b, roughness: 0.85 });
+      const tileMesh = new THREE.Mesh(tileGeo, tileMat);
+      tileMesh.rotation.x = -Math.PI / 2;
+      tileMesh.position.set(centerW.x, 0.006, centerW.z);
+      tileMesh.receiveShadow = true;
+      tileMesh.userData = { roomIndex: idx };
+      rg.add(tileMesh);
+      clickableRoomMeshes.push(tileMesh);
+
+      // Translucent Amber Warning Plane for Empty-Room Waste
+      const warnMat = new THREE.MeshBasicMaterial({
+        color: 0xf59e0b,
+        transparent: true,
+        opacity: 0.0,
+        depthWrite: false
+      });
+      const warnPlane = new THREE.Mesh(new THREE.PlaneGeometry(5.8, 2.8), warnMat);
+      warnPlane.rotation.x = -Math.PI / 2;
+      warnPlane.position.set(centerW.x, 0.016, centerW.z);
+      rg.add(warnPlane);
+
+      // Twin wooden cots
+      const cotL = createCotMesh();
+      const cotLW = gridToWorld(room.xMin, room.isNorth ? 1.5 : 10.5);
+      cotL.position.set(cotLW.x, 0, cotLW.z);
+      if (!room.isNorth) cotL.rotation.y = Math.PI;
+      rg.add(cotL);
+
+      const cotR = createCotMesh();
+      const cotRW = gridToWorld(room.xMax, room.isNorth ? 1.5 : 10.5);
+      cotR.position.set(cotRW.x, 0, cotRW.z);
+      if (!room.isNorth) cotR.rotation.y = Math.PI;
+      rg.add(cotR);
+
+      // Central study desk
+      const desk = createDeskMesh();
+      const deskW = gridToWorld(room.xMin + 2.5, room.isNorth ? 1.15 : 10.85);
+      desk.position.set(deskW.x, 0, deskW.z);
+      rg.add(desk);
+
+      // Overhead LED Tube Light + Real 3D PointLight
+      const tubeMat = new THREE.MeshStandardMaterial({
+        color: 0x94a3b8,
+        emissive: 0xfde047,
+        emissiveIntensity: 0.0
+      });
+      const tubeMesh = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.07, 0.12), tubeMat);
+      tubeMesh.position.set(centerW.x, 1.58, centerW.z + (room.isNorth ? -0.9 : 0.9));
+      rg.add(tubeMesh);
+
+      const pointLight = new THREE.PointLight(0xffe58f, 0, 7.2, 1.6);
+      pointLight.position.set(centerW.x, 1.48, centerW.z);
+      rg.add(pointLight);
+
+      // Animated 3-Blade Ceiling Fan
+      const fanPivot = new THREE.Group();
+      fanPivot.position.set(centerW.x, 1.54, centerW.z);
+      const fanHub = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.11, 0.11, 0.08, 12),
+        new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.4, roughness: 0.3 })
+      );
+      fanPivot.add(fanHub);
+
+      const bladeMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.4 });
+      for (let b = 0; b < 3; b++) {
+        const bladeHolder = new THREE.Group();
+        bladeHolder.rotation.y = (b * Math.PI * 2) / 3;
+        const blade = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.02, 0.13), bladeMat);
+        blade.position.set(0.45, 0, 0);
+        blade.rotation.x = 0.16;
+        bladeHolder.add(blade);
+        fanPivot.add(bladeHolder);
+      }
+      rg.add(fanPivot);
+
+      // Dynamic Student Avatars group (placed at exact room.activeStudents coords)
+      const studentsGroup = new THREE.Group();
+      rg.add(studentsGroup);
+
+      // Floating Green 👤 OCCUPIED Status Ring + Beacon above the room
+      const occBeaconGroup = new THREE.Group();
+      occBeaconGroup.position.set(centerW.x, 1.98, centerW.z);
+      const occRing = new THREE.Mesh(
+        new THREE.TorusGeometry(0.55, 0.035, 10, 32),
+        new THREE.MeshBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0.92 })
+      );
+      occRing.rotation.x = Math.PI / 2;
+      const occBadge = makeLabelSprite("👤 OCCUPIED", "rgba(6,78,59,0.92)", "#6ee7b7", 195);
+      occBadge.position.set(0, 0.36, 0);
+      occBadge.scale.set(1.5, 0.48, 1);
+      occBeaconGroup.add(occRing, occBadge);
+      occBeaconGroup.visible = false;
+      rg.add(occBeaconGroup);
+
+      // Floating Room Label Sprite
+      const labelSprite = makeLabelSprite(room.code, "rgba(15,23,42,0.86)", "#e2e8f0", 170);
+      labelSprite.position.set(centerW.x, 1.55, centerW.z);
+      labelSprite.userData = { roomIndex: idx };
+      rg.add(labelSprite);
+
+      // Dirt particles group
+      const dirtGroup = new THREE.Group();
+      rg.add(dirtGroup);
+
+      buildingGroup.add(rg);
+      roomVisuals.push({
+        idx,
+        group: rg,
+        warnPlane,
+        tubeMat,
+        pointLight,
+        fanPivot,
+        fanSpeed: 0,
+        studentsGroup,
+        occBeaconGroup,
+        occRing,
+        labelSprite,
+        dirtGroup
+      });
+    });
+  }
+  buildRoomVisualSlots();
+
+  // Autonomous Cleaning Robot 3D Mesh
+  const robotGroup = new THREE.Group();
+  const botBody = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.36, 0.39, 0.22, 24),
+    new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.65, roughness: 0.28 })
+  );
+  botBody.position.y = 0.13;
+  botBody.castShadow = true;
+
+  const botRingMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+  const botRing = new THREE.Mesh(new THREE.TorusGeometry(0.35, 0.025, 10, 32), botRingMat);
+  botRing.rotation.x = Math.PI / 2;
+  botRing.position.y = 0.24;
+
+  const lidarTurret = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.13, 0.15, 0.11, 16),
+    new THREE.MeshStandardMaterial({ color: 0x1e293b, emissive: 0x0ea5e9, emissiveIntensity: 0.45 })
+  );
+  lidarTurret.position.y = 0.28;
+
+  const sideBrushL = new THREE.Mesh(
+    new THREE.BoxGeometry(0.28, 0.02, 0.05),
+    new THREE.MeshBasicMaterial({ color: 0x34d399 })
+  );
+  sideBrushL.position.set(-0.24, 0.03, 0.24);
+  const sideBrushR = sideBrushL.clone();
+  sideBrushR.position.set(0.24, 0.03, 0.24);
+
+  robotGroup.add(botBody, botRing, lidarTurret, sideBrushL, sideBrushR);
+  dynamicGroup.add(robotGroup);
+
+  // BFS Path Line Visualization
+  const pathLineMat = new THREE.LineBasicMaterial({ color: 0xa855f7, transparent: true, opacity: 0.85 });
+  const pathLineGeo = new THREE.BufferGeometry();
+  const pathLine = new THREE.Line(pathLineGeo, pathLineMat);
+  dynamicGroup.add(pathLine);
+
+  // =========================================================================
+  // 7. CAMERA PRESETS & RAYCASTING (CLICK ROOM TO ZOOM INTERIOR)
+  // =========================================================================
+  let camTargetGoal = new THREE.Vector3(0, 0, 0);
+  let camPosGoal = new THREE.Vector3(14, 18, 17);
+  let camTransitioning = false;
+
+  function applyCameraPreset(preset, roomCodeOverride = null) {
+    state.cameraPreset = preset;
+    document.querySelectorAll("#camera-presets .pill").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.cam === preset);
+    });
+
+    if (preset === "isometric") {
+      camTargetGoal.set(0, 0, 0);
+      camPosGoal.set(14, 17.5, 17.5);
+      camTransitioning = true;
+    } else if (preset === "top") {
+      camTargetGoal.set(0, 0, 0);
+      camPosGoal.set(0, 26, 0.01);
+      camTransitioning = true;
+    } else if (preset === "room") {
+      const fData = getActiveFloorData();
+      const targetCode = roomCodeOverride || state.focusedRoomCode;
+      let room = fData.rooms.find(r => r.code === targetCode) || fData.rooms[0];
+      state.focusedRoomCode = room.code;
+      const rw = gridToWorld(room.cx, room.cz);
+      camTargetGoal.set(rw.x, 0.4, rw.z);
+      camPosGoal.set(rw.x + (room.isNorth ? 0.4 : -0.4), 3.6, rw.z + (room.isNorth ? 4.2 : -4.2));
+      camTransitioning = true;
+      renderRoomsInspector();
+    }
+  }
+
+  // Custom 3D Obstacles Group & Full-Floor Raycast Target
+  const customObstaclesGroup = new THREE.Group();
+  buildingGroup.add(customObstaclesGroup);
+
+  const floorClickPlane = new THREE.Mesh(
+    new THREE.PlaneGeometry(GRID_W, GRID_H),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
+  floorClickPlane.rotation.x = -Math.PI / 2;
+  floorClickPlane.position.y = 0.01;
+  buildingGroup.add(floorClickPlane);
+
+  function worldToGrid(wx, wz) {
+    return {
+      x: Math.round(wx + (GRID_W - 1) / 2),
+      z: Math.round(wz + (GRID_H - 1) / 2)
+    };
+  }
+
+  function findRoomAtCell(floorData, gx, gz) {
+    return floorData.rooms.find(
+      r => gx >= r.xMin && gx <= r.xMax && gz >= r.zMin && gz <= r.zMax
+    ) || null;
+  }
+
+  // Click Room or Floor Tile on 3D Canvas
+  const raycaster = new THREE.Raycaster();
+  const pointerDownPos = { x: 0, y: 0 };
+  canvas.addEventListener("pointerdown", e => {
+    pointerDownPos.x = e.clientX; pointerDownPos.y = e.clientY;
+    camTransitioning = false;
+  });
+  canvas.addEventListener("pointerup", e => {
+    const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+    if (dist > 6) return;
+    const rect = canvas.getBoundingClientRect();
+    const mouse = new THREE.Vector2(
+      ((e.clientX - rect.left) / rect.width) * 2 - 1,
+      -((e.clientY - rect.top) / rect.height) * 2 + 1
+    );
+    raycaster.setFromCamera(mouse, camera);
+
+    if (state.floorTool === "inspect") {
+      const hits = raycaster.intersectObjects(clickableRoomMeshes);
+      if (hits.length > 0) {
+        const idx = hits[0].object.userData.roomIndex;
+        const room = getActiveFloorData().rooms[idx];
+        if (room) applyCameraPreset("room", room.code);
+      }
+      return;
+    }
+
+    const floorHits = raycaster.intersectObject(floorClickPlane);
+    if (floorHits.length === 0) return;
+    const pt = floorHits[0].point;
+    const cell = worldToGrid(pt.x, pt.z);
+    if (cell.x < 0 || cell.x >= GRID_W || cell.z < 0 || cell.z >= GRID_H) return;
+
+    const fData = getActiveFloorData();
+    const clickedRoom = findRoomAtCell(fData, cell.x, cell.z);
+
+    if (state.floorTool === "person") {
+      if (!clickedRoom) {
+        pushAlert("👤 Click inside any room's walkable floor tile to add/remove a person.", "info");
+        return;
+      }
+      if (fData.grid[cell.z][cell.x] !== 0) {
+        pushAlert(`👤 Cannot place person on wall/furniture in ${clickedRoom.code}. Click an open floor tile.`, "warn");
+        return;
+      }
+      const existingIdx = clickedRoom.activeStudents.findIndex(s => s.x === cell.x && s.z === cell.z);
+      if (existingIdx !== -1) {
+        updateRoomPerson(clickedRoom, "remove", cell);
+      } else {
+        updateRoomPerson(clickedRoom, "add", cell);
+      }
+    } else if (state.floorTool === "dirt") {
+      if (fData.grid[cell.z][cell.x] !== 0) return;
+      if (clickedRoom) {
+        const exists = clickedRoom.dirtCells.some(d => d.x === cell.x && d.z === cell.z);
+        if (!exists) {
+          clickedRoom.dirtCells.push({ x: cell.x, z: cell.z });
+          pushAlert(`🧹 Added dirt spot in ${clickedRoom.code} at (${cell.x}, ${cell.z}).`, "info");
+          renderRoomsInspector();
+          renderRobotPanel();
+          sync3DFloorVisuals();
+          sendBackendPost(`/api/rooms/${fData.building}/${fData.floor}/tile-tool`, {
+            tool: "add_dirt", gx: cell.x, gz: cell.z
+          });
+        }
+      }
+    } else if (state.floorTool === "obstacle") {
+      const obsIdx = fData.customObstacles.findIndex(o => o.x === cell.x && o.z === cell.z);
+      if (obsIdx !== -1) {
+        fData.customObstacles.splice(obsIdx, 1);
+        fData.grid[cell.z][cell.x] = 0;
+        pushAlert(`🚧 Removed obstacle at (${cell.x}, ${cell.z}).`, "info");
+      } else if (fData.grid[cell.z][cell.x] === 0) {
+        fData.customObstacles.push({ x: cell.x, z: cell.z });
+        fData.grid[cell.z][cell.x] = 2;
+        if (state.robot.building === fData.building && state.robot.floor === fData.floor) {
+          state.robot.path = [];
+        }
+        pushAlert(`🚧 Placed obstacle at (${cell.x}, ${cell.z}) — BFS routing around it.`, "warn");
+      }
+      sync3DFloorVisuals();
+      sendBackendPost(`/api/rooms/${fData.building}/${fData.floor}/tile-tool`, {
+        tool: "toggle_obstacle", gx: cell.x, gz: cell.z
+      });
+    }
+  });
+
+  // =========================================================================
+  // 8. SYNC 3D VISUALS & UI PANELS
+  // =========================================================================
+  const dirtMeshGeo = new THREE.CylinderGeometry(0.11, 0.14, 0.03, 7);
+  const dirtMeshMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.9 });
+
+  function sync3DFloorVisuals() {
+    const fData = getActiveFloorData();
+    const bInfo = BUILDINGS[state.activeBuilding];
+    const isGirls = bInfo.gender === "girls";
+
+    // Ground Floor Dock & Desk visibility
+    groundFeatureGroup.visible = state.activeFloor === 0;
+    if (receptionSprite && state.activeFloor === 0) {
+      const nextText = bInfo.deskTitle;
+      if (receptionSprite.userData.lastTitle !== nextText) {
+        receptionSprite.userData.lastTitle = nextText;
+        const replacement = makeLabelSprite(nextText, "rgba(30,58,138,0.92)", "#bfdbfe", 210);
+        receptionSprite.material.map = replacement.material.map;
+        receptionSprite.material.needsUpdate = true;
+      }
+    }
+
+    // Update 8 Rooms
+    fData.rooms.forEach((room, i) => {
+      const rv = roomVisuals[i];
+      // Tube Light & PointLight
+      rv.tubeMat.emissiveIntensity = room.lightOn ? 1.45 : 0.0;
+      rv.tubeMat.color.setHex(room.lightOn ? 0xfef08a : 0x64748b);
+      rv.pointLight.intensity = room.lightOn ? 0.92 : 0.0;
+
+      // Students spawn / clear at exact activeStudents coords + floating green OCCUPIED beacon
+      while (rv.studentsGroup.children.length > room.activeStudents.length) {
+        rv.studentsGroup.remove(rv.studentsGroup.children[rv.studentsGroup.children.length - 1]);
+      }
+      while (rv.studentsGroup.children.length < room.activeStudents.length) {
+        rv.studentsGroup.add(createStudentMesh(isGirls));
+      }
+      room.activeStudents.forEach((sc, sIdx) => {
+        const avatar = rv.studentsGroup.children[sIdx];
+        const sw = gridToWorld(sc.x, sc.z);
+        avatar.position.set(sw.x, 0, sw.z);
+        const shirtMesh = avatar.children[1];
+        if (shirtMesh) shirtMesh.material.color.setHex(isGirls ? 0xec4899 : 0x3b82f6);
+      });
+      rv.occBeaconGroup.visible = room.personCount > 0;
+
+      // Room label sprite update when building/floor changes
+      if (rv.labelSprite.userData.code !== room.code) {
+        rv.labelSprite.userData.code = room.code;
+        const sp = makeLabelSprite(room.code, "rgba(15,23,42,0.88)", "#e2e8f0", 170);
+        rv.labelSprite.material.map = sp.material.map;
+        rv.labelSprite.material.needsUpdate = true;
+      }
+
+      // Dirt specks sync
+      while (rv.dirtGroup.children.length > room.dirtCells.length) {
+        rv.dirtGroup.remove(rv.dirtGroup.children[rv.dirtGroup.children.length - 1]);
+      }
+      while (rv.dirtGroup.children.length < room.dirtCells.length) {
+        const dm = new THREE.Mesh(dirtMeshGeo, dirtMeshMat);
+        rv.dirtGroup.add(dm);
+      }
+      room.dirtCells.forEach((dc, dIdx) => {
+        const w = gridToWorld(dc.x, dc.z);
+        rv.dirtGroup.children[dIdx].position.set(w.x, 0.02, w.z);
+      });
+    });
+
+    // Custom Obstacles sync
+    while (customObstaclesGroup.children.length > fData.customObstacles.length) {
+      customObstaclesGroup.remove(customObstaclesGroup.children[customObstaclesGroup.children.length - 1]);
+    }
+    while (customObstaclesGroup.children.length < fData.customObstacles.length) {
+      const cone = new THREE.Mesh(
+        new THREE.ConeGeometry(0.28, 0.55, 12),
+        new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.5 })
+      );
+      cone.position.y = 0.275;
+      cone.castShadow = true;
+      customObstaclesGroup.add(cone);
+    }
+    fData.customObstacles.forEach((obs, oIdx) => {
+      const w = gridToWorld(obs.x, obs.z);
+      customObstaclesGroup.children[oIdx].position.set(w.x, 0.275, w.z);
+    });
+
+    // Robot visibility: show on active floor (or subtle indicator if patrolling another floor)
+    const sameFloor = state.robot.building === state.activeBuilding && state.robot.floor === state.activeFloor;
+    robotGroup.visible = sameFloor;
+    pathLine.visible = sameFloor && state.robot.path.length > 0;
+
+    if (sameFloor && state.robot.path.length > 0) {
+      const pts = [new THREE.Vector3(robotGroup.position.x, 0.08, robotGroup.position.z)];
+      for (const p of state.robot.path) {
+        const w = gridToWorld(p.x, p.z);
+        pts.push(new THREE.Vector3(w.x, 0.08, w.z));
+      }
+      pathLine.geometry.dispose();
+      pathLine.geometry = new THREE.BufferGeometry().setFromPoints(pts);
+    }
+  }
+
+  function renderHeaderSubtitle() {
+    const b = BUILDINGS[state.activeBuilding];
+    const fLabel = state.activeFloor === 0 ? `Ground Floor (${b.deskTitle})` : `Floor ${state.activeFloor}`;
+    document.getElementById("campus-subtitle").textContent = `${b.code} • ${b.name} • ${fLabel}`;
+    document.getElementById("inspector-floor-tag").textContent = `${b.code} Floor ${state.activeFloor}`;
+  }
+
+  function renderBMSPanel() {
+    const { pct, wh, estMin } = updateBmsDerived();
+    document.getElementById("bms-mah-val").textContent = `${Math.round(state.bms.capacityMah).toLocaleString()} mAh (${pct}%)`;
+    document.getElementById("bms-wh-val").textContent = `${wh} Wh / ${estMin}m`;
+    document.getElementById("bms-volt-val").textContent = `${state.bms.voltage.toFixed(2)} V`;
+    const sign = state.bms.currentA > 0 ? "+" : "";
+    document.getElementById("bms-curr-val").textContent = `${sign}${state.bms.currentA.toFixed(2)}A • ${state.bms.anodeTempC.toFixed(1)}°C`;
+
+    const bar = document.getElementById("batt-bar-fill");
+    bar.style.width = `${pct}%`;
+    bar.classList.toggle("low", state.bms.capacityMah <= state.bms.reserveMah);
+  }
+
+  function renderRobotPanel() {
+    const bot = state.robot;
+    const badge = document.getElementById("robot-state-badge");
+    badge.textContent = bot.state;
+    badge.className = "badge";
+    if (bot.state === "CLEANING" || bot.state === "CHARGING_3.2C") badge.classList.add("green");
+    else if (bot.state === "RETURN_TO_DOCK") badge.classList.add("red");
+    else if (bot.state === "DOCKED_STANDBY") badge.classList.add("amber");
+
+    document.getElementById("bot-loc-val").textContent = `${bot.building}-F${bot.floor} (${bot.gx}, ${bot.gz})`;
+    document.getElementById("bot-target-val").textContent = bot.targetRoom;
+    document.getElementById("bot-bfs-val").textContent = `${bot.path.length} steps`;
+
+    const fData = getActiveFloorData();
+    const totalDirt = fData.rooms.reduce((a, r) => a + r.dirtCells.length, 0);
+    document.getElementById("floor-dirt-val").textContent = `${totalDirt} spots`;
+  }
+
+  function renderTimetablePanel() {
+    document.querySelectorAll("#day-pills .day-btn").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.day === state.timetable.day);
+    });
+    const badge = document.getElementById("timetable-status-badge");
+    badge.textContent = state.timetable.occupied ? "OCCUPIED" : "VACANT";
+    badge.className = `badge ${state.timetable.occupied ? "amber" : "green"}`;
+    document.getElementById("timetable-rule-desc").textContent = state.timetable.reason;
+
+    const listEl = document.getElementById("slot-list");
+    listEl.innerHTML = "";
+    for (const s of TIME_SLOTS) {
+      const ev = evaluateTimetable(state.timetable.day, s.id);
+      const item = document.createElement("div");
+      item.className = `slot-item ${state.timetable.slotId === s.id ? "active" : ""}`;
+      item.innerHTML = `
+        <div>
+          <div class="slot-time">${s.label}</div>
+          <div style="color:#94a3b8; font-size:10px;">${s.name}</div>
+        </div>
+        <span class="slot-tag ${ev.occupied ? "occupied" : "vacant"}">${ev.occupied ? "THERE" : "VACANT"}</span>
+      `;
+      item.addEventListener("click", () => {
+        state.timetable.liveClock = false;
+        document.getElementById("btn-live-clock").classList.remove("active");
+        state.timetable.slotId = s.id;
+        applyTimetableChange();
+      });
+      listEl.appendChild(item);
+    }
+  }
+
+  function renderRoomsInspector() {
+    const fData = getActiveFloorData();
+    const gridEl = document.getElementById("rooms-grid");
+    gridEl.innerHTML = "";
+    let wasteCount = 0;
+
+    for (const room of fData.rooms) {
+      const isWaste = !room.occupied && (room.lightOn || room.fanOn);
+      if (isWaste) wasteCount++;
+
+      const occClass = room.occupied ? "occupied" : isWaste ? "waste" : "vacant";
+      const occText = room.occupied
+        ? `🟢 Person Inside (${room.personCount}/2)`
+        : isWaste
+          ? "⚪ Empty Room (0) • ⚠️ WASTE"
+          : "⚪ Empty Room (0 Persons)";
+
+      const card = document.createElement("div");
+      card.className = `room-card ${isWaste ? "waste" : ""} ${state.focusedRoomCode === room.code ? "focused" : ""}`;
+      card.innerHTML = `
+        <div class="room-top" title="Click to zoom Room Interior">
+          <span class="room-code">${room.code}</span>
+          <span style="font-size:10px; color:#94a3b8;">Dirt: <b>${room.dirtCells.length}</b></span>
+        </div>
+        <div class="occ-status-line ${occClass}">${occText}</div>
+        <div class="toggle-pair">
+          <button class="tog-btn ${room.lightOn ? "on-light" : ""}">💡 ${room.lightOn ? "ON" : "OFF"}</button>
+          <button class="tog-btn ${room.fanOn ? "on-fan" : ""}">🌀 ${room.fanOn ? "ON" : "OFF"}</button>
+        </div>
+        <div class="person-stepper">
+          <button class="person-step-btn rem" title="Remove 1 Person">👤 −</button>
+          <span class="person-count-pill">${room.personCount}/2</span>
+          <button class="person-step-btn add" title="Add 1 Person">👤 +</button>
+        </div>
+      `;
+
+      card.querySelector(".room-top").addEventListener("click", () => {
+        applyCameraPreset("room", room.code);
+      });
+
+      const [btnLight, btnFan] = card.querySelectorAll(".tog-btn");
+      btnLight.addEventListener("click", () => toggleRoomAppliance(room, "light"));
+      btnFan.addEventListener("click", () => toggleRoomAppliance(room, "fan"));
+
+      const btnRem = card.querySelector(".person-step-btn.rem");
+      const btnAdd = card.querySelector(".person-step-btn.add");
+      btnRem.addEventListener("click", () => updateRoomPerson(room, "remove"));
+      btnAdd.addEventListener("click", () => updateRoomPerson(room, "add"));
+
+      gridEl.appendChild(card);
+    }
+
+    const wasteBadge = document.getElementById("waste-count-badge");
+    wasteBadge.textContent = `${wasteCount} Waste`;
+    wasteBadge.className = `badge ${wasteCount > 0 ? "amber" : "green"}`;
+  }
+
+  function renderAlertsFeed() {
+    const feed = document.getElementById("alert-feed");
+    feed.innerHTML = "";
+    for (const a of state.alerts) {
+      const el = document.createElement("div");
+      el.className = `alert-item ${a.level}`;
+      el.innerHTML = `<div class="alert-ts">${a.ts}</div><div>${a.message}</div>`;
+      feed.appendChild(el);
+    }
+  }
+
+  // =========================================================================
+  // 9. ACTIONS & OPTIONAL FASTAPI WEBSOCKET INTEGRATION
+  // =========================================================================
+  async function sendBackendPost(path, body = {}) {
+    if (state.mode !== "ws") return;
+    try {
+      await fetch(`http://localhost:8000${path}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+      });
+    } catch (err) {
+      pushAlert(`Backend unreachable at localhost:8000 (${err.message})`, "danger");
+    }
+  }
+
+  function updateRoomPerson(room, action, clickedCell = null) {
+    const fData = state.floors[`${room.building}-${room.floor}`];
+    const current = room.activeStudents.map(s => ({ x: s.x, z: s.z }));
+
+    if (action === "add") {
+      if (clickedCell) {
+        if (!current.some(s => s.x === clickedCell.x && s.z === clickedCell.z)) {
+          current.push({ x: clickedCell.x, z: clickedCell.z });
+        }
+      } else {
+        let candidate = room.studentCells.find(
+          sc => !current.some(s => s.x === sc.x && s.z === sc.z)
+        );
+        if (!candidate) {
+          candidate = room.walkableCells.find(
+            wc => !current.some(s => s.x === wc.x && s.z === wc.z)
+          );
+        }
+        if (candidate && current.length < 2) {
+          current.push({ x: candidate.x, z: candidate.z });
+        }
+      }
+    } else if (action === "remove") {
+      if (clickedCell) {
+        const idx = current.findIndex(s => s.x === clickedCell.x && s.z === clickedCell.z);
+        if (idx !== -1) current.splice(idx, 1);
+      } else if (current.length > 0) {
+        current.pop();
+      }
+    } else if (action === "toggle") {
+      if (current.length > 0) current.length = 0;
+      else current.push({ x: room.studentCells[0].x, z: room.studentCells[0].z });
+    }
+
+    const prevOccupied = room.occupied;
+    setRoomStudents(room, current);
+
+    if (
+      state.robot.building === room.building &&
+      state.robot.floor === room.floor &&
+      state.robot.path.length > 0 &&
+      state.robot.path.some(p => room.activeStudents.some(s => s.x === p.x && s.z === p.z))
+    ) {
+      state.robot.path = [];
+    }
+
+    if (room.occupied && !prevOccupied) {
+      pushAlert(`🟢 Person Inside (${room.code}): ${room.personCount}/2 student(s) added — BFS avoids student tiles.`, "success");
+    } else if (!room.occupied && prevOccupied) {
+      pushAlert(`⚪ Empty Room (${room.code}): 0 persons detected — room now VACANT.`, "info");
+    }
+
+    evaluateRoomWaste(room, true);
+    renderRoomsInspector();
+    sync3DFloorVisuals();
+    sendBackendPost(`/api/rooms/${room.code}/person`, {
+      action,
+      gx: clickedCell ? clickedCell.x : null,
+      gz: clickedCell ? clickedCell.z : null
+    });
+  }
+
+  function toggleRoomAppliance(room, kind) {
+    if (kind === "light") room.lightOn = !room.lightOn;
+    else room.fanOn = !room.fanOn;
+
+    evaluateRoomWaste(room, true);
+    renderRoomsInspector();
+    sync3DFloorVisuals();
+    sendBackendPost(`/api/rooms/${room.building}/${room.floor}/${room.code}/toggle`, {
+      appliance: kind,
+      value: kind === "light" ? room.lightOn : room.fanOn
+    });
+  }
+
+  function applyTimetableChange() {
+    syncOccupancyAcrossCampus();
+    renderTimetablePanel();
+    renderRoomsInspector();
+    sync3DFloorVisuals();
+    sendBackendPost("/api/timetable", { day: state.timetable.day, slot_id: state.timetable.slotId });
+  }
+
+  function autoShutoffEmptyRooms() {
+    const fData = getActiveFloorData();
+    let count = 0;
+    for (const room of fData.rooms) {
+      if (!room.occupied && (room.lightOn || room.fanOn)) {
+        room.lightOn = false;
+        room.fanOn = false;
+        room.wasteFlagged = false;
+        count++;
+      }
+    }
+    document.getElementById("waste-toast").classList.remove("show");
+    if (count > 0) {
+      pushAlert(`🔌 IoT Relay Auto-Off executed on ${fData.building}-F${fData.floor}: Cut power in ${count} empty room(s).`, "success");
+    } else {
+      pushAlert(`🔌 Relay check on ${fData.building}-F${fData.floor}: No empty-room waste active.`, "info");
+    }
+    renderRoomsInspector();
+    sync3DFloorVisuals();
+    sendBackendPost(`/api/rooms/${fData.building}/${fData.floor}/auto-shutoff`);
+  }
+
+  function connectWebSocketMode() {
+    const btn = document.getElementById("btn-ws-toggle");
+    if (state.mode === "ws") {
+      if (state.ws) state.ws.close();
+      state.mode = "standalone";
+      state.wsConnected = false;
+      btn.textContent = "Mode: Standalone";
+      btn.classList.remove("active", "warn-active");
+      pushAlert("Switched to Standalone Browser simulation.", "info");
+      return;
+    }
+
+    btn.textContent = "Connecting WS...";
+    try {
+      const ws = new WebSocket("ws://localhost:8000/ws/telemetry");
+      ws.onopen = () => {
+        state.mode = "ws";
+        state.ws = ws;
+        state.wsConnected = true;
+        btn.textContent = "Mode: FastAPI Live";
+        btn.classList.add("active");
+        pushAlert("Connected to FastAPI backend (ws://localhost:8000/ws/telemetry).", "success");
+        sendBackendPost("/api/active-view", { building: state.activeBuilding, floor: state.activeFloor });
+      };
+      ws.onmessage = ev => {
+        const data = JSON.parse(ev.data);
+        if (data.bms) {
+          state.bms.capacityMah = data.bms.capacity_mah;
+          state.bms.voltage = data.bms.voltage;
+          state.bms.currentA = data.bms.current_a;
+          state.bms.anodeTempC = data.bms.anode_temp_c;
+        }
+        if (data.robot) {
+          state.robot.building = data.robot.building;
+          state.robot.floor = data.robot.floor;
+          state.robot.gx = data.robot.gx;
+          state.robot.gz = data.robot.gz;
+          state.robot.state = data.robot.state;
+          state.robot.targetRoom = data.robot.target_room;
+          state.robot.path = data.robot.path || [];
+        }
+        let wsRoomsChanged = false;
+        if (data.active_floor_rooms) {
+          const fData = state.floors[`${data.active_building}-${data.active_floor}`];
+          if (fData) {
+            data.active_floor_rooms.forEach((srvR, idx) => {
+              const localR = fData.rooms[idx];
+              if (localR) {
+                const nextDirtLen = (srvR.dirt_cells || []).length;
+                const nextCount = srvR.person_count ?? srvR.student_count ?? (srvR.occupied ? 2 : 0);
+                const nextCells = srvR.student_cells || (srvR.occupied ? localR.studentCells : []);
+                if (
+                  localR.occupied !== srvR.occupied ||
+                  localR.personCount !== nextCount ||
+                  localR.lightOn !== srvR.light_on ||
+                  localR.fanOn !== srvR.fan_on ||
+                  localR.dirtCells.length !== nextDirtLen
+                ) {
+                  wsRoomsChanged = true;
+                }
+                setRoomStudents(localR, nextCells);
+                localR.lightOn = srvR.light_on;
+                localR.fanOn = srvR.fan_on;
+                localR.dirtCells = srvR.dirt_cells || [];
+                evaluateRoomWaste(localR, true);
+              }
+            });
+            if (Array.isArray(data.custom_obstacles)) {
+              fData.customObstacles = data.custom_obstacles;
+            }
+          }
+        }
+        if (wsRoomsChanged) renderRoomsInspector();
+        if (data.timetable) {
+          state.timetable.day = data.timetable.day;
+          state.timetable.slotId = data.timetable.slot_id;
+          state.timetable.occupied = data.timetable.occupied;
+          state.timetable.reason = data.timetable.reason;
+          renderTimetablePanel();
+        }
+        if (Array.isArray(data.new_alerts)) {
+          for (const a of data.new_alerts) {
+            pushAlert(a.message, a.severity === "CRITICAL" ? "danger" : a.severity === "WARNING" ? "warn" : "info");
+          }
+        }
+        renderBMSPanel();
+        renderRobotPanel();
+        sync3DFloorVisuals();
+      };
+      ws.onerror = () => {
+        btn.textContent = "Mode: Standalone";
+        btn.classList.remove("active");
+        state.mode = "standalone";
+        pushAlert("FastAPI WebSocket unavailable — staying in Standalone mode.", "warn");
+      };
+      ws.onclose = () => {
+        if (state.mode === "ws") {
+          state.mode = "standalone";
+          btn.textContent = "Mode: Standalone";
+          btn.classList.remove("active");
+        }
+      };
+    } catch {
+      state.mode = "standalone";
+      btn.textContent = "Mode: Standalone";
+    }
+  }
+
+  // =========================================================================
+  // 10. UI EVENT WIRING
+  // =========================================================================
+  document.querySelectorAll("#building-selector .pill").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#building-selector .pill").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.activeBuilding = btn.dataset.b;
+      state.focusedRoomCode = `${state.activeBuilding}-${state.activeFloor}01`;
+      renderHeaderSubtitle();
+      renderRoomsInspector();
+      renderRobotPanel();
+      sync3DFloorVisuals();
+      sendBackendPost("/api/active-view", { building: state.activeBuilding, floor: state.activeFloor });
+    });
+  });
+
+  document.querySelectorAll("#floor-selector .pill").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#floor-selector .pill").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.activeFloor = Number(btn.dataset.f);
+      state.focusedRoomCode = `${state.activeBuilding}-${state.activeFloor}01`;
+      renderHeaderSubtitle();
+      renderRoomsInspector();
+      renderRobotPanel();
+      sync3DFloorVisuals();
+      sendBackendPost("/api/active-view", { building: state.activeBuilding, floor: state.activeFloor });
+    });
+  });
+
+  document.getElementById("btn-wall-cutaway").addEventListener("click", () => {
+    state.wallMode = "cutaway";
+    document.getElementById("btn-wall-cutaway").classList.add("active");
+    document.getElementById("btn-wall-full").classList.remove("active");
+    wallMat.opacity = 0.46;
+  });
+
+  document.getElementById("btn-wall-full").addEventListener("click", () => {
+    state.wallMode = "full";
+    document.getElementById("btn-wall-full").classList.add("active");
+    document.getElementById("btn-wall-cutaway").classList.remove("active");
+    wallMat.opacity = 0.96;
+  });
+
+  document.querySelectorAll("#camera-presets .pill").forEach(btn => {
+    btn.addEventListener("click", () => applyCameraPreset(btn.dataset.cam));
+  });
+
+  document.querySelectorAll("#floor-tool-selector .pill").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#floor-tool-selector .pill").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.floorTool = btn.dataset.tool;
+      const tipMap = {
+        inspect: "Tool: Inspect — Click any 3D room to zoom Room Interior",
+        dirt: "Tool: Add Dirt — Click any walkable room tile to drop debris",
+        obstacle: "Tool: Add Obstacle — Click any walkable tile to place/remove obstacle",
+        person: "Tool: Add/Remove Person — Click any walkable room tile to place or remove a student"
+      };
+      document.getElementById("hud-tip").textContent = tipMap[state.floorTool] || tipMap.inspect;
+    });
+  });
+
+  document.querySelectorAll("[data-speed]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-speed]").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.simSpeed = Number(btn.dataset.speed);
+    });
+  });
+
+  document.getElementById("btn-pause-sim").addEventListener("click", e => {
+    state.paused = !state.paused;
+    e.target.textContent = state.paused ? "▶ Resume" : "⏸ Pause";
+  });
+
+  document.getElementById("btn-reseed-dirt").addEventListener("click", () => {
+    const fData = getActiveFloorData();
+    seedDirtForFloor(fData);
+    pushAlert(`🧹 Reseeded floor debris across ${fData.building}-F${fData.floor}.`, "info");
+    renderRoomsInspector();
+    renderRobotPanel();
+    sync3DFloorVisuals();
+  });
+
+  document.getElementById("btn-test-reserve").addEventListener("click", () => {
+    state.bms.capacityMah = 2800;
+    pushAlert("🧪 Test triggered: Battery forced to 2,800 mAh (20% Reserve) → Autonomous Dock Return!", "danger");
+    renderBMSPanel();
+    sendBackendPost("/api/robot/test-reserve");
+  });
+
+  document.getElementById("btn-instant-charge").addEventListener("click", () => {
+    state.bms.capacityMah = 14000;
+    state.bms.anodeTempC = 29.8;
+    state.bms.currentA = 0.0;
+    if (!state.timetable.occupied) state.robot.state = "PATROLLING";
+    pushAlert("⚡ Instant 100% Charge applied (14,000 mAh / 302.4 Wh).", "success");
+    renderBMSPanel();
+    renderRobotPanel();
+    sendBackendPost("/api/robot/instant-charge");
+  });
+
+  document.querySelectorAll("#day-pills .day-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      state.timetable.liveClock = false;
+      document.getElementById("btn-live-clock").classList.remove("active");
+      state.timetable.day = btn.dataset.day;
+      applyTimetableChange();
+    });
+  });
+
+  document.getElementById("btn-live-clock").addEventListener("click", e => {
+    state.timetable.liveClock = !state.timetable.liveClock;
+    e.target.classList.toggle("active", state.timetable.liveClock);
+    if (state.timetable.liveClock) {
+      const live = detectLiveDayAndSlot();
+      state.timetable.day = live.day;
+      state.timetable.slotId = live.slotId;
+      applyTimetableChange();
+    }
+  });
+
+  document.getElementById("btn-sim-waste").addEventListener("click", () => {
+    const fData = getActiveFloorData();
+    const vacantRooms = fData.rooms.filter(r => !r.occupied);
+    if (vacantRooms.length === 0) {
+      pushAlert("⚠️ All rooms currently occupied under this timetable slot. Switch to a Vacant slot to test empty-room waste.", "info");
+      return;
+    }
+    const target = vacantRooms[Math.floor(Math.random() * vacantRooms.length)];
+    target.lightOn = true;
+    target.fanOn = true;
+    target.wasteFlagged = false;
+    evaluateRoomWaste(target, true);
+    renderRoomsInspector();
+    sync3DFloorVisuals();
+    sendBackendPost(`/api/rooms/${fData.building}/${fData.floor}/simulate-waste`);
+  });
+
+  document.getElementById("btn-auto-shutoff").addEventListener("click", autoShutoffEmptyRooms);
+  document.getElementById("btn-toast-shutoff").addEventListener("click", autoShutoffEmptyRooms);
+  document.getElementById("btn-clear-logs").addEventListener("click", () => {
+    state.alerts = [];
+    renderAlertsFeed();
+  });
+  document.getElementById("btn-ws-toggle").addEventListener("click", connectWebSocketMode);
+
+  // =========================================================================
+  // 11. ANIMATION & RENDER LOOP
+  // =========================================================================
+  function resizeRenderer() {
+    const wrap = document.getElementById("viewport-wrap");
+    const w = wrap.clientWidth;
+    const h = wrap.clientHeight;
+    if (w > 0 && h > 0) {
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
+  }
+  window.addEventListener("resize", resizeRenderer);
+  resizeRenderer();
+
+  let lastTime = performance.now();
+  let simTimer = 0;
+
+  function animate(now) {
+    requestAnimationFrame(animate);
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+
+    // Step simulation at fixed rate scaled by simSpeed
+    simTimer += dt * state.simSpeed;
+    if (simTimer >= 0.35) {
+      simTimer = 0;
+      const roomsDirty = stepAutonomousAgent();
+      renderBMSPanel();
+      renderRobotPanel();
+      if (roomsDirty) renderRoomsInspector();
+      sync3DFloorVisuals();
+    }
+
+    // Smooth wall height transition (0.52m vs 1.65m)
+    const targetWallH = state.wallMode === "cutaway" ? 0.52 : 1.65;
+    for (const wm of wallMeshes) {
+      wm.scale.y += (targetWallH - wm.scale.y) * Math.min(1, dt * 10);
+      wm.position.y = wm.scale.y / 2;
+    }
+
+    // Smooth robot position interpolation + LiDAR & brushes spin
+    const bot = state.robot;
+    bot.renderX += (bot.gx - bot.renderX) * Math.min(1, dt * 11);
+    bot.renderZ += (bot.gz - bot.renderZ) * Math.min(1, dt * 11);
+    const rw = gridToWorld(bot.renderX, bot.renderZ);
+    robotGroup.position.set(rw.x, 0, rw.z);
+    robotGroup.rotation.y = bot.yaw;
+    lidarTurret.rotation.y += dt * 4.5;
+
+    if (bot.state === "CLEANING" || bot.state === "PATROLLING") {
+      sideBrushL.rotation.y += dt * 14;
+      sideBrushR.rotation.y -= dt * 14;
+    }
+
+    // Robot status ring color
+    if (state.bms.capacityMah <= state.bms.reserveMah || bot.state === "RETURN_TO_DOCK") {
+      botRingMat.color.setHex(0xef4444);
+    } else if (bot.state === "CHARGING_3.2C") {
+      botRingMat.color.setHex(0x10b981);
+    } else if (bot.state === "DOCKED_STANDBY") {
+      botRingMat.color.setHex(0xf59e0b);
+    } else {
+      botRingMat.color.setHex(0x38bdf8);
+    }
+
+    // Ceiling fan continuous spin & amber waste floor pulse
+    const fData = getActiveFloorData();
+    const pulse = 0.22 + 0.16 * (0.5 + 0.5 * Math.sin(now * 0.006));
+    fData.rooms.forEach((room, i) => {
+      const rv = roomVisuals[i];
+      const targetSpeed = room.fanOn ? 11.5 : 0;
+      rv.fanSpeed += (targetSpeed - rv.fanSpeed) * Math.min(1, dt * 4);
+      rv.fanPivot.rotation.y += rv.fanSpeed * dt;
+
+      const isWaste = !room.occupied && (room.lightOn || room.fanOn);
+      rv.warnPlane.material.opacity = isWaste ? pulse : 0.0;
+      if (rv.occBeaconGroup.visible) {
+        rv.occRing.rotation.z += dt * 1.8;
+        const s = 1 + 0.08 * Math.sin(now * 0.005);
+        rv.occRing.scale.set(s, s, 1);
+      }
+    });
+
+    // Camera Follow Bot or Smooth Preset Transition
+    if (state.cameraPreset === "follow" && controls) {
+      const focusTarget = robotGroup.visible
+        ? robotGroup.position
+        : new THREE.Vector3(0, 0, 0);
+      controls.target.lerp(focusTarget, Math.min(1, dt * 6));
+      const desiredCam = new THREE.Vector3(focusTarget.x + 5.5, 6.2, focusTarget.z + 6.5);
+      camera.position.lerp(desiredCam, Math.min(1, dt * 4));
+    } else if (camTransitioning && controls) {
+      controls.target.lerp(camTargetGoal, Math.min(1, dt * 6));
+      camera.position.lerp(camPosGoal, Math.min(1, dt * 6));
+      if (camera.position.distanceTo(camPosGoal) < 0.08) camTransitioning = false;
+    }
+
+    if (controls) controls.update();
+    renderer.render(scene, camera);
+  }
+
+  // Initial Boot
+  syncOccupancyAcrossCampus();
+  // Demo initial waste alert on AB-102 so user immediately sees waste system ready if they visit F1, or leave clean on F0
+  state.floors["AB-1"].rooms[1].lightOn = true;
+  state.floors["AB-1"].rooms[1].fanOn = true;
+  evaluateRoomWaste(state.floors["AB-1"].rooms[1], false);
+
+  renderHeaderSubtitle();
+  renderBMSPanel();
+  renderRobotPanel();
+  renderTimetablePanel();
+  renderRoomsInspector();
+  sync3DFloorVisuals();
+  applyCameraPreset("isometric");
+  pushAlert("PESITM Shivamogga Smart Hostel AI Agent initialized (16 floors, 128 rooms online).", "success");
+
+  requestAnimationFrame(animate);
+})();
+</script>
+</body>
+</html>
